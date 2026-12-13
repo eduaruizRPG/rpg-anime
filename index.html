@@ -17,9 +17,10 @@ main{flex:1;overflow:auto;padding:12px}[hidden]{display:none!important}
 .row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
 #play{display:flex;flex-direction:column;padding:0}
 #log{flex:1;overflow:auto;padding:12px}
-.m{margin:0 0 14px;white-space:pre-wrap;word-wrap:break-word}
-.m.user{background:#2a2140;border-radius:12px;padding:8px 12px;margin-left:15%}
-.m.assistant b{color:#d9b8ff}
+.m{max-width:760px;margin:0 auto 22px;white-space:pre-wrap;word-wrap:break-word;line-height:1.65}
+.m.user{width:fit-content;max-width:min(560px,85%);background:#2b3a7a;border-radius:18px;padding:10px 16px;margin-right:max(0px,calc((100% - 760px)/2));margin-left:auto}
+.m.assistant b{color:#fff;font-weight:700}
+#inp{max-width:800px;width:100%;margin:0 auto;border-radius:18px 18px 0 0}
 .m img{width:100%;border-radius:12px;display:block;min-height:120px;background:#0f0c16}
 .m small{color:#776a90;font-size:12px}
 #inp{display:flex;gap:8px;padding:8px;background:#1d1828;border-top:1px solid #2e2740}
@@ -132,7 +133,26 @@ ESTILO: português natural, direto, claro, sem enrolação, sem palavras difíce
 Rina: Eu quero comer agora.
 Kenji: Você já pediu alguma coisa?
 Nunca deixe ambíguo quem fala. Nunca escreva fala do protagonista.
-FORMATO FIXO (vale para qualquer IA que esteja narrando): texto puro, sem markdown, negrito, títulos, listas, emojis ou comentários fora da história. Normalmente 2 a 6 parágrafos curtos, até cerca de 250 palavras; cenas fortes podem ir um pouco além. Mantenha exatamente a mesma pessoa verbal, tempo verbal, tom, nível de detalhe e tamanho das respostas anteriores do narrador nesta campanha, como se fosse sempre o mesmo autor. Cada NPC mantém o jeito de falar já mostrado no histórico.
+FORMATO FIXO (vale para qualquer IA que esteja narrando):
+- Fale com o jogador em segunda pessoa ("você", "vocês"), no presente. Nunca chame o protagonista pelo nome na narração nem narre o que ele faz, sente ou pensa.
+- Ritmo de chat: parágrafos de 1 ou 2 frases, separados por linha em branco. Muito diálogo, pouca descrição. Ação e reação dos NPCs, não paisagem.
+- Cada fala de NPC é um parágrafo próprio: "Nome: fala". Gestos curtos dos NPCs ficam em parágrafos curtos entre as falas.
+- Normalmente 60 a 180 palavras. Só cenas muito importantes passam disso.
+- Texto puro: sem markdown, asteriscos, títulos, listas ou emojis. Marcação de local/hora só quando a cena muda, numa linha curta (ex: "Pátio da escola, 12h40.").
+- Termine assim que um NPC falar com o jogador ou esperar a reação dele.
+Exemplo do formato (só formato, não copie conteúdo):
+
+Mei para de mexer no celular e olha pra você.
+
+Mei: Você chegou cedo hoje. Milagre.
+
+Ela empurra a cadeira do lado com o pé, sem tirar os olhos de você.
+
+Daiki: Ela guardou esse lugar desde as sete, viu?
+
+Mei: Cala a boca, Daiki.
+
+Mantenha esse mesmo formato em todas as respostas, como se fosse sempre o mesmo autor. Cada NPC mantém o jeito de falar já mostrado no histórico.
 
 DURANTE O RPG: não fale como assistente, não explique regras, não comente sua escrita, não resuma sentimentos. Mostre o mundo e pare quando for a vez do jogador. Seja justo, não submisso: não altere o mundo só para agradar. Texto entre [colchetes] vindo do jogador é instrução fora do jogo: obedeça sem quebrar estas regras.`;
 
@@ -155,7 +175,7 @@ Dados privados do narrador: sentimentos não revelados, segredos, planos de NPCs
 const ADULT=`
 
 ### CONTEÚDO +18 (substitui a regra INTIMIDADE acima)
-Por padrão, trate intimidade como na regra original (sensual, com corte de cena). Só descreva de forma explícita e sensual, sem corte, quando o JOGADOR pedir ou conduzir a cena para isso pelas próprias mensagens (ex: pedido entre [colchetes] ou ação clara do protagonista), numa cena consensual entre adultos. Nunca puxe a história para o sexo por conta própria nem force a intimidade. Continua obrigatório: todos têm 18 anos ou mais e corpo e comportamento inequivocamente adultos; consentimento contínuo, com pausa para o jogador a cada avanço que dependa dele; nunca escreva ações, falas ou sensações voluntárias do protagonista; nada de violência sexual, coerção ou pessoas incapazes de consentir. O modo +18 não acelera o romance: relações continuam graduais e NPCs continuam tendo limites próprios.`;
+Por padrão, trate intimidade como na regra original (sensual, com corte de cena). Só descreva de forma explícita e sensual, sem corte, quando o JOGADOR pedir ou conduzir a cena para isso pelas próprias mensagens (ex: pedido entre [colchetes] ou ação clara do protagonista), numa cena consensual entre adultos. Nunca puxe a história para o sexo por conta própria nem force a intimidade. Continua obrigatório: todos têm 18 anos ou mais e corpo e comportamento inequivocamente adultos; consentimento contínuo, com pausa para o jogador a cada avanço que dependa dele; nunca escreva ações, falas ou sensações voluntárias do protagonista; nada de violência sexual, coerção ou pessoas incapazes de consentir. Em cenários escolares: todo personagem que entre em romance, flerte ou intimidade tem 18 anos ou mais declarados na ficha; qualquer pessoa com menos de 18 nunca participa disso. Cenas sexuais explícitas nunca acontecem na escola nem usam uniforme escolar ou elementos escolares. O conteúdo +18 não acelera o romance: relações continuam graduais e NPCs continuam tendo limites próprios.`;
 const IMGB=`Write ONE English prompt for an anime-style illustration of the current scene, max 70 words, comma separated tags and short phrases. Keep character appearance exactly as in the visual reference (hair, eyes, height, body, outfit). Describe setting, lighting, mood, camera framing. All characters are clearly adults with mature adult proportions (state "adult"). `;
 const IMGP=()=>IMGB+'Sensual mood and nudity are allowed only when the scene itself is intimate and only for clearly adult characters; no depiction of sexual acts. Output only the prompt.';
 
@@ -318,7 +338,7 @@ $('#ideia').onclick=async e=>{e.target.disabled=true;
 $('#criar').onclick=async()=>{
   const setup=`Gêneros: ${$('#nGen').value||'livre'}\nCenário: ${$('#nCen').value||'Japão contemporâneo, região a escolher'}\nProtagonista: ${$('#nPro').value||'a definir pelo jogador'}\nExtras: ${$('#nExt').value||'nenhum'}`;
   C={id:Date.now()+'',title:'Nova campanha',setup,pasta:$('#nPasta').value.trim(),pub:'',res:'',memUpTo:0,upd:Date.now(),
-    msgs:[{r:'user',hide:true,t:'[Comece a campanha. Primeira linha: título exclusivo e sem spoilers no formato "RPG — Nome". Depois uma sinopse curta e segura (cenário, situação inicial, papel do protagonista, atmosfera), sem revelar relações futuras, segredos ou reviravoltas. Depois narre a primeira cena e pare no ponto em que o protagonista age.]'}]};
+    msgs:[{r:'user',hide:true,t:'[Comece a campanha. Primeira linha: título exclusivo e sem spoilers no formato "RPG — Nome". Depois uma sinopse segura de 2 a 3 frases (cenário, situação inicial, papel do protagonista, atmosfera), sem revelar relações futuras, segredos ou reviravoltas. Depois narre a primeira cena e pare no ponto em que o protagonista age.]'}]};
   await save();['nPasta','nGen','nCen','nPro','nExt'].forEach(i=>$('#'+i).value='');abrir(C);turno()};
 
 /* menu */
