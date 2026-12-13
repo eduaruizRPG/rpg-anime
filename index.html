@@ -130,7 +130,7 @@ body,header,#inp,.card,dialog,button,.m.user{transition:background-color .8s,bor
 
 <dialog id="dOp"><b>Opções da campanha</b><div id="pOps" class="ops"></div><div class="row" style="margin-top:12px"><button class="alt" data-x>Cancelar</button><button id="pSave">Salvar</button></div></dialog>
 
-<div id="lock" hidden><b>RPG Anime</b><input id="lPin" type="password" inputmode="numeric" autocomplete="off" placeholder="Senha" style="max-width:220px;text-align:center"><button id="lOk">Entrar</button><small class="lock" id="lMsg"></small></div>
+<div id="lock" hidden><b>RPG Anime</b><input id="lPin" type="password" autocomplete="off" autocapitalize="off" placeholder="Senha" style="max-width:220px;text-align:center"><button id="lOk">Entrar</button><small class="lock" id="lMsg"></small></div>
 
 <dialog id="dTxt"><b id="tTit"></b><textarea id="tArea" rows="16" style="margin-top:8px"></textarea>
   <div class="row" style="margin-top:10px"><button class="alt" data-x>Fechar</button><button id="tSave">Salvar</button></div></dialog>
@@ -227,7 +227,8 @@ const ADULT=`
 Por padrão, trate intimidade como na regra original (sensual, com corte de cena). Só descreva de forma explícita e sensual, sem corte, quando o JOGADOR pedir ou conduzir a cena para isso pelas próprias mensagens (ex: pedido entre [colchetes] ou ação clara do protagonista), numa cena consensual entre adultos. Nunca puxe a história para o sexo por conta própria nem force a intimidade. Continua obrigatório: todos têm 18 anos ou mais e corpo e comportamento inequivocamente adultos; consentimento contínuo, com pausa para o jogador a cada avanço que dependa dele; nunca escreva ações, falas ou sensações voluntárias do protagonista; nada de violência sexual, coerção ou pessoas incapazes de consentir. Em cenários escolares: todo personagem que entre em romance, flerte ou intimidade tem 18 anos ou mais declarados na ficha; qualquer pessoa com menos de 18 nunca participa disso. Cenas sexuais explícitas nunca acontecem na escola nem usam uniforme escolar ou elementos escolares. O conteúdo +18 não acelera o romance: relações continuam graduais e NPCs continuam tendo limites próprios.`;
 const IMGB=`You create anime illustration prompts for a story. Rules:
 - APPEARANCE PRIORITY: 1) FIXED VISUAL SHEETS (never change them), 2) how the story text describes the character, 3) only if nothing exists, invent a fitting look.
-- Clothing must match the story's setting, era and the moment (e.g. modern-day Japan school uniform, casual clothes) unless the story says otherwise.
+- ERA AND SETTING FIRST: clothing, objects and background must match the story's world and era (medieval fantasy = medieval clothes, tunics, dresses, armor, robes, stone houses; modern = modern clothes). Never school uniforms unless the story is set in a modern school and the character is there.
+- REAL AGE: draw each character with the age they have in the story. Parents, teachers, masters and shopkeepers look clearly middle-aged or older (e.g. "mature woman in her 40s", "older man with beard"). Never draw anyone younger-looking than a young adult; no childlike faces or bodies.
 - Framing: the character's full face must be visible (no cropped heads); upper body or full body.
 - All characters are clearly adults with mature adult proportions (write "adult").
 - Sensual mood and nudity only when the scene itself is intimate and only for clearly adult characters; never sexual acts.
@@ -355,8 +356,10 @@ async function lista(){
 const ABERTAS=new Set(),gen=c=>(c.setup.match(/^Gêneros:\s*(.*)$/m)?.[1]||'').replace(/^livre$/,'');
 $('#busca').oninput=()=>lista();$('#ordem').onchange=()=>lista();
 function bolha(m){const d=document.createElement('div');d.className='m '+m.r;
-  if(m.r==='img'){d.innerHTML=`<img loading="lazy" src="${m.t}" alt="imagem da cena">${m.ficha?infoCard(m.ficha):''}<div class="ib"><button class="alt" type="button">Usar como foto de perfil</button></div><small>${m.ficha?'':esc(m.p||'')}</small>`;
-    d.querySelector('.ib button').onclick=()=>fotoPerfil(m.t)}
+  if(m.r==='img'){d.innerHTML=`<img loading="lazy" src="${m.t}" alt="imagem da cena">${m.ficha?infoCard(m.ficha):''}<div class="ib"><button class="alt" type="button">Usar como foto de perfil</button>${m.ficha?'<button class="alt" type="button">Refazer ficha</button>':''}<button class="alt" type="button">Apagar imagem</button></div><small>${m.ficha?'':esc(m.p||'')}</small>`;
+    const bs=d.querySelectorAll('.ib button');bs[0].onclick=()=>fotoPerfil(m.t);
+    bs[bs.length-1].onclick=async()=>{if(!confirm('Apagar esta imagem?'))return;C.msgs.splice(C.msgs.indexOf(m),1);if(m.ficha&&C.folhas)delete C.folhas[m.ficha];await save();abrir(C)};
+    if(m.ficha)bs[1].onclick=async()=>{C.msgs.splice(C.msgs.indexOf(m),1);delete C.folhas[m.ficha];if(C.vis)delete C.vis[m.ficha];if(C.av)delete C.av[m.ficha];await save();abrir(C);folha(m.ficha)}}
   else d.innerHTML=fmt(m.t);
   if(m.r==='user'){d.title='Toque para editar';d.onclick=()=>editar(m)}
   if(m.hide)d.hidden=true;$('#log').append(d);return d}
@@ -499,7 +502,8 @@ const ESTP=atr=>`Você atualiza a FICHA DE ESTADO de um RPG. Receberá a ficha a
 "lugar":"local atual curto","ambiente":"uma palavra: escola, casa, cidade, noite, praia, floresta, neve, festival, fantasia, terror, trabalho ou outro"}
 Regras:
 - Só NPCs que já apareceram de verdade na história, do mais importante para o menos. Use o nome exatamente como na história.
-- "importante": true para personagens centrais (possível par romântico, melhor amigo, rival, família próxima).
+- "importante": true para personagens centrais (possível par romântico, melhor amigo, rival). Família do protagonista NUNCA é marcada como importante aqui.
+- Use o nome próprio do NPC quando a história já revelou (ex: "Helena"); se não, um rótulo claro (ex: "Mãe").
 - "sabe" e "extras": SÓ o que o protagonista já descobriu na história (dito ou mostrado). O resto fica "". Nunca invente nem revele segredos.
 - "idade", "altura", "nacionalidade": o que a história ou a aparência indicam; qualquer personagem de romance tem 18 anos ou mais.
 - "afinidade" de 0 a 100 = o quanto o NPC gosta do protagonista pelo que aconteceu de fato (30 = desconhecido neutro). Mude no máximo 10 por atualização.
@@ -520,7 +524,8 @@ async function estado(camp,manual){
       Object.keys(v.sabe||{}).forEach(k=>{if(v.sabe[k]&&!n.sabe[k])n.sabe[k]=v.sabe[k]})});
     camp.est=j;camp.estUpTo=ate;await dbPut(camp);
     if(C===camp){tema();if(novo.length)st('Desbloqueado: '+novo.slice(0,3).join(', ')+'. Veja em Personagens.');else if(manual)st('Personagens atualizados.');if($('#dFicha').open)fichas()}
-    const imp=(j.npcs||[]).find(n=>(n.importante||/rom[aâ]nt|namor/i.test(n.relacao||''))&&!camp.folhas?.[n.nome]);
+    const fam=/(?<!\p{L})(fam[ií]lia|m[aã]e|pai|irm[aã]o?|av[oóô]|tia|tio|primo|prima|madrasta|padrasto)(?!\p{L})/iu;
+    const imp=(j.npcs||[]).find(n=>(n.importante||/rom[aâ]nt|namor/i.test(n.relacao||''))&&!fam.test((n.relacao||'')+' '+n.nome+' '+(n.quem||'').slice(0,20))&&!camp.folhas?.[n.nome]);
     if(imp&&!imgBusy)setTimeout(()=>folha(imp.nome,camp),500);
   }catch(e){if(manual)st('Não deu para atualizar os personagens ('+e.message.slice(0,60)+'). Tente de novo.')}
   estBusy=false}
@@ -529,7 +534,7 @@ const nivelAf=a=>a<20?'Antipatia':a<40?'Distante':a<55?'Neutro':a<70?'Gosta de v
 function infoCard(n){const x=npcDe(C,n)||{nome:n},l=(k,v)=>v?`<div><b>${k}:</b> ${esc(String(v))}</div>`:'';
   return `<div class="sinfo"><h4>${esc(x.nome)}</h4>${l('Idade',x.idade&&(/\d/.test(x.idade)&&!/anos/.test(x.idade)?x.idade+' anos':x.idade))}${l('Altura',x.altura)}${l('Nacionalidade',x.nacionalidade)}${l('Relação',x.quem)}${l('Personalidade',x.jeito)}</div>`}
 function folha(nome,camp=C){const x=npcDe(camp,nome)||{nome};
-  imagem(`CHARACTER REFERENCE SHEET of ${x.nome}${x.quem?' ('+x.quem+')':''}, only this one character, clearly adult (18+). Layout: one tall image split in two columns. LEFT two-thirds: full body of ${x.nome} standing in a natural expressive pose, usual outfit fitting the setting, background of a place from the story. RIGHT third: 4 stacked close-up panels of the same face with different expressions: happy smile, blushing surprised, annoyed pout, laughing with eyes closed. Same hair, eyes and accessories in every panel. Detailed, high quality anime art. No text, no letters, no watermark.`,x.nome,camp)}
+  imagem(`CHARACTER REFERENCE SHEET of ${x.nome}${x.quem?' ('+x.quem+')':''}${x.idade?', age '+x.idade:''}, only this one character, clearly adult, drawn with her/his real age and in clothes of the story's world and era (check CAMPAIGN SETUP). Layout: one tall image split in two columns. LEFT two-thirds: full body of ${x.nome} standing in a natural expressive pose, usual outfit fitting the setting, background of a place from the story. RIGHT third: 4 stacked close-up panels of the same face with different expressions: happy smile, blushing surprised, annoyed pout, laughing with eyes closed. Same hair, eyes and accessories in every panel. Detailed, high quality anime art. No text, no letters, no watermark.`,x.nome,camp)}
 function fichas(){const e=C.est||{},p=e.protagonista||{},o=getOp(C);let h='';
   h+=`<b>Você</b><div class="card">${esc(p.resumo||'Ainda sem dados. Jogue um pouco ou toque em Atualizar agora.')}`;
   if(o.atr&&Object.keys(p.atributos||{}).length)h+=`<div class="fat" style="margin-top:6px"><b>Nível ${p.nivel||1}:</b> ${Object.entries(p.atributos).map(([k,v])=>esc(k)+' '+v).join(' · ')}</div>`;
