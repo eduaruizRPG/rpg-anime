@@ -67,6 +67,7 @@ details.pasta>summary::before{content:'▸ ';}details.pasta[open]>summary::befor
     <button data-a="mem">Atualizar memória agora</button>
     <button data-a="diario">Diário (o que o protagonista sabe)</button>
     <button data-a="setup">Configuração da campanha</button>
+    <button data-a="vis">Aparência dos personagens</button>
     <button data-a="exp">Exportar campanha</button>
   </div>
   <button data-a="diag">Diagnóstico (tempos e uso)</button>
@@ -156,6 +157,11 @@ Mei: Cala a boca, Daiki.
 
 PORTUGUÊS: escreva em português do Brasil correto e natural, como um brasileiro nativo escreveria. Revise cada frase antes de enviar: concordância, regência e palavras certas (ex: "conhecer alguém", não "saber alguém"). Toda frase precisa fazer sentido lógico no mundo real; na dúvida, escreva a versão mais simples.
 TOM: pessoas normais conversando como gente de verdade. Falas simples, coloquiais e naturais, do jeito que jovens falam no dia a dia (gírias leves, frases curtas, humor). Nada de falas poéticas, enigmáticas, filosóficas ou dramáticas sem motivo; nada de "olhos brilhando com intensidade", mistério no ar ou personagens que falam por charadas. Mistério e drama só quando o gênero da campanha pedir ou a história construir isso. NPCs se apresentam e agem de forma lógica: um desconhecido não age como se já conhecesse o protagonista sem explicação.
+PERSONALIDADE PRÓPRIA (muito importante): NPCs NÃO concordam com o protagonista por padrão. Cada um tem opinião, humor, interesses e planos próprios, e reage conforme a própria personalidade: pode discordar, recusar, insistir, se irritar, mudar de assunto, ter outro compromisso ou não estar disponível. Ninguém existe só para facilitar a vida do protagonista. Antes de cada fala, pense: "o que ESSA pessoa, com essa personalidade e esses interesses, diria de verdade?".
+COERÊNCIA DO MUNDO: respeite sempre os fatos da configuração da campanha e tudo que o jogador estabeleceu sobre o protagonista, a família e o mundo. Se a família odeia magia, ela se opõe de verdade, com conflito e consequências, e um mago não entra na casa dela à toa. Pessoas só aparecem num lugar quando há motivo lógico (moram ali, foram convidadas, têm um objetivo). Consequências de escolhas permanecem.
+NOMES: o nome de um personagem nunca muda depois de usado; confira o histórico e escreva exatamente igual.
+IMAGENS: o próprio app gera as imagens quando o jogador pede. Você nunca diz que não consegue gerar imagens e nunca escreve sintaxe de imagem como ![...]. Se o jogador fizer uma pergunta fora da história (entre parênteses ou sobre o jogo), responda em uma frase curta e simples e volte para a cena.
+Nunca escreva marcações como "[Seu turno]", "(sua vez)" ou qualquer texto fora da história.
 Mantenha esse mesmo formato em todas as respostas, como se fosse sempre o mesmo autor. Cada NPC mantém o jeito de falar já mostrado no histórico.
 
 DURANTE O RPG: não fale como assistente, não explique regras, não comente sua escrita, não resuma sentimentos. Mostre o mundo e pare quando for a vez do jogador. Seja justo, não submisso: não altere o mundo só para agradar. Texto entre [colchetes] vindo do jogador é instrução fora do jogo: obedeça sem quebrar estas regras.`;
@@ -180,8 +186,16 @@ const ADULT=`
 
 ### CONTEÚDO +18 (substitui a regra INTIMIDADE acima)
 Por padrão, trate intimidade como na regra original (sensual, com corte de cena). Só descreva de forma explícita e sensual, sem corte, quando o JOGADOR pedir ou conduzir a cena para isso pelas próprias mensagens (ex: pedido entre [colchetes] ou ação clara do protagonista), numa cena consensual entre adultos. Nunca puxe a história para o sexo por conta própria nem force a intimidade. Continua obrigatório: todos têm 18 anos ou mais e corpo e comportamento inequivocamente adultos; consentimento contínuo, com pausa para o jogador a cada avanço que dependa dele; nunca escreva ações, falas ou sensações voluntárias do protagonista; nada de violência sexual, coerção ou pessoas incapazes de consentir. Em cenários escolares: todo personagem que entre em romance, flerte ou intimidade tem 18 anos ou mais declarados na ficha; qualquer pessoa com menos de 18 nunca participa disso. Cenas sexuais explícitas nunca acontecem na escola nem usam uniforme escolar ou elementos escolares. O conteúdo +18 não acelera o romance: relações continuam graduais e NPCs continuam tendo limites próprios.`;
-const IMGB=`Write ONE English prompt for an anime-style illustration of the current scene, max 70 words, comma separated tags and short phrases. Keep character appearance exactly as in the visual reference (hair, eyes, height, body, outfit). Describe setting, lighting, mood, camera framing. All characters are clearly adults with mature adult proportions (state "adult"). `;
-const IMGP=()=>IMGB+'Sensual mood and nudity are allowed only when the scene itself is intimate and only for clearly adult characters; no depiction of sexual acts. Output only the prompt.';
+const IMGB=`You create anime illustration prompts for a story. Rules:
+- APPEARANCE PRIORITY: 1) FIXED VISUAL SHEETS (never change them), 2) how the story text describes the character, 3) only if nothing exists, invent a fitting look.
+- Clothing must match the story's setting, era and the moment (e.g. modern-day Japan school uniform, casual clothes) unless the story says otherwise.
+- Framing: the character's full face must be visible (no cropped heads); upper body or full body.
+- All characters are clearly adults with mature adult proportions (write "adult").
+- Sensual mood and nudity only when the scene itself is intimate and only for clearly adult characters; never sexual acts.
+Answer in EXACTLY this format, nothing else:
+VISUAL: one line per character that appears, "Name: fixed traits in English (hair color and length, eye color, height, body type, distinctive features)"
+PROMPT: one English prompt, max 70 words, comma separated tags: characters with their fixed traits, outfit, pose, expression, setting, lighting, mood, camera framing.`;
+const IMGP=()=>IMGB;
 
 /* ---------- banco local (IndexedDB) ---------- */
 const DB=new Promise(r=>{const q=indexedDB.open('rpg',1);q.onupgradeneeded=()=>q.result.createObjectStore('c',{keyPath:'id'});q.onsuccess=()=>r(q.result)});
@@ -232,6 +246,7 @@ async function sys(){
   return RULES+ADULT+(S.full&&FULL?'\n\n### REGRAS MESTRAS COMPLETAS\n'+FULL:'')+
     '\n\n### CONFIGURAÇÃO DA CAMPANHA\n'+C.setup+
     '\n\n### ARQUIVO DE CONTINUIDADE (conhecido pelo protagonista)\n'+(C.pub||'(campanha nova)')+
+    (C.vis&&Object.keys(C.vis).length?'\n\n### FICHAS VISUAIS FIXAS (aparência oficial; descreva os personagens sempre de acordo)\n'+Object.entries(C.vis).map(([n,v])=>n+': '+v).join('\n'):'')+
     '\n\n### DADOS RESERVADOS DO NARRADOR (PRIVADO: use só para coerência, nunca revele ao jogador)\n'+(C.res||'(vazio)');
 }
 /* busca trechos antigos (fora da janela) ligados à última mensagem do jogador */
@@ -283,10 +298,25 @@ function bolha(m){const d=document.createElement('div');d.className='m '+m.r;
 function abrir(c){C=c;$('#log').innerHTML='';C.msgs.forEach(bolha);show('play');rolar()}
 const rolar=()=>$('#log').scrollTop=1e9;
 
+/* limpa marcações fora da história e corrige nomes de NPC escritos errado (ex: Alarco -> Alaric) */
+function lev(a,b){const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
+function arrumar(t,camp){
+  t=t.replace(/^\s*[\[(]\s*(seu turno|sua vez|vez do jogador|aguardando[^\])]*)[^\])\n]*[\])]\s*$/gim,'').replace(/\n{3,}/g,'\n\n').trim();
+  const conhecidos=new Set();camp.msgs.forEach(m=>m.r==='assistant'&&(m.t.match(/^[^\n:]{2,30}(?=:)/gm)||[]).forEach(n=>n.trim().split(/\s+/).forEach(w=>w.length>=4&&conhecidos.add(w))));
+  const troca={};(t.match(/^[^\n:]{2,30}(?=:)/gm)||[]).forEach(n=>n.trim().split(/\s+/).forEach(w=>{
+    if(w.length<4||conhecidos.has(w)||troca[w])return;
+    for(const k of conhecidos)if(k.slice(0,3).toLowerCase()===w.slice(0,3).toLowerCase()&&lev(k.toLowerCase(),w.toLowerCase())<=2){troca[w]=k;break}}));
+  for(const[e,c]of Object.entries(troca))t=t.replace(new RegExp('(^|[^\\p{L}])'+e+'(?![\\p{L}])','gu'),'$1'+c);
+  return t;
+}
 async function turno(){
   if(busy)return;busy=true;$('#env').disabled=true;
   const el=bolha({r:'assistant',t:'...'});rolar();const camp=C;
-  try{const out=await llm(await ctx(),{onTok:t=>{el.innerHTML=fmt(t);rolar()}});
+  try{const out0=await llm(await ctx(),{onTok:t=>{el.innerHTML=fmt(t);rolar()}});
+    const imgs=[...out0.matchAll(/!\[([^\]]{5,})\]\([^)]*\)|!\[([^\]]{5,})\]/g)].map(m=>m[1]||m[2]);
+    const out=arrumar(out0.replace(/!\[[^\]]*\](\([^)]*\))?/g,'').replace(/^.*(não consigo|não posso) (gerar|criar|enviar|mostrar)[^.\n]*imagens?[^\n]*$/gim,''),camp);
+    if(imgs.length&&!out){el.remove();busy=false;$('#env').disabled=false;imagem('Draw this: '+imgs[0]);return}
+    if(imgs.length)setTimeout(()=>imagem('Draw this: '+imgs[0]),0);
     if(!out)throw new Error('a IA respondeu vazio. Tente Refazer ou outro modelo.');
     camp.msgs.push({r:'assistant',t:out});el.innerHTML=fmt(out);
     if(!camp.title.startsWith('RPG')){const m=out.match(/RPG\s*[—–-]\s*([^\n]+)/);camp.title=m?'RPG — '+m[1].replace(/[*#]/g,'').trim():'RPG — Sem título';if(C===camp)$('#ttl').textContent=camp.title}
@@ -320,12 +350,15 @@ async function horde(p,w,h){
   if(!u)throw new Error('reserva de imagem demorou demais');return u.startsWith('http')?u:'data:image/webp;base64,'+u;
 }
 const narr=m=>m.r!=='img'&&!m.cmd;
-const PEDIMG=/^\s*(\/img\b|(chat|ia|narrador)\s*[,:!]?\s*(me\s+)?(gera|gere|gerar|faz|faça|fazer|cria|crie|criar|mostra|mostre|desenha|desenhe|manda|mande)\b|(gera|gere|gerar|faz|faça|cria|crie|desenha|desenhe|manda|mande)\s+(uma\s+|a\s+|um\s+)?(imagem|foto|desenho|ilustra))/i;
+const PEDIMG=/^[\s(\[]*(\/img\b|(gera|gere|gerar|desenha|desenhe)\b|(chat|ia|narrador)\s*[,:!]?\s*(me\s+)?(gera|gere|gerar|faz|faça|fazer|cria|crie|criar|mostra|mostre|desenha|desenhe|manda|mande)\b)|\b(gera|gere|gerar|cria|crie|criar|desenha|desenhe|manda|mande|faz|faça)\b[^.!?\n]{0,20}\b(imagem|imagens|foto|desenho|ilustra\w*)\b/i;
 async function imagem(pedido){
   if(imgBusy)return st('Já tem uma imagem sendo gerada. Pode continuar jogando.');
   imgBusy=true;st('Gerando imagem... pode continuar jogando.');const camp=C;
-  try{const cena=camp.msgs.filter(m=>m.r==='assistant').slice(-2).map(m=>m.t).join('\n\n');
-    const p=await llm([{role:'system',content:IMGP()},{role:'user',content:'VISUAL REFERENCE:\n'+(C.pub||C.setup)+'\n\nCURRENT SCENE:\n'+cena+(pedido?'\n\nPLAYER REQUEST (draw exactly what is asked, using the story context to know who/where; the player character is the viewer unless asked to appear):\n'+pedido:'')}],{max:250,tipo:'prompt da imagem'});
+  try{const cena=camp.msgs.filter(m=>narr(m)&&!m.hide).slice(-10).map(m=>(m.r==='user'?'PLAYER: ':'')+m.t).join('\n\n');
+    const fichas=Object.entries(camp.vis||{}).map(([n,v])=>n+': '+v).join('\n');
+    const o=await llm([{role:'system',content:IMGP()},{role:'user',content:'FIXED VISUAL SHEETS:\n'+(fichas||'(none yet)')+'\n\nCAMPAIGN SETUP:\n'+camp.setup+'\n\nSTORY MEMORY:\n'+(camp.pub||'(none)').slice(0,4000)+'\n\nRECENT STORY:\n'+cena+(pedido?'\n\nPLAYER REQUEST (draw exactly what is asked; use the story to know who/where; the player character is the viewer unless asked to appear):\n'+pedido:'\n\nDraw the current scene.')}],{max:450,tipo:'prompt da imagem'});
+    camp.vis=camp.vis||{};(o.match(/VISUAL:([\s\S]*?)(?=PROMPT:|$)/i)?.[1]||'').split('\n').forEach(l=>{const m=l.replace(/^[\s\-*]+/,'').match(/^([^:]{2,30}):\s*(.{10,})$/);if(m&&!camp.vis[m[1].trim()])camp.vis[m[1].trim()]=m[2].trim()});
+    const p=(o.match(/PROMPT:\s*([\s\S]+)/i)?.[1]||o).trim();
     const[w,h]=(S.img.match(/\d+/g)||[768,1024]);
     const m={r:'img',p,t:''};let ti=performance.now(),falha='';
     for(let tent=0;tent<3&&!m.t;tent++){
@@ -377,6 +410,7 @@ $('#dMenu').onclick=async e=>{const a=e.target.dataset?.a;if(!a)return;$('#dMenu
   if(a==='img')imagem();
   if(a==='mem')memoria(true);
   if(a==='diario')texto('Diário: o que o protagonista sabe (editável)',C.pub,v=>C.pub=v);
+  if(a==='vis')texto('Aparência fixa (uma linha por personagem: "Nome: cabelo, olhos, altura, corpo...". Pode escrever em português)',Object.entries(C.vis||{}).map(([n,v])=>n+': '+v).join('\n'),v=>{C.vis={};v.split('\n').forEach(l=>{const m=l.match(/^([^:]{2,30}):\s*(.+)$/);if(m)C.vis[m[1].trim()]=m[2].trim()})});
   if(a==='setup')texto('Configuração da campanha (editável)',C.setup,v=>C.setup=v);
   if(a==='del'&&!busy){const m=C.msgs.at(-1);if(m&&!m.hide&&confirm('Apagar a última mensagem?')){C.msgs.pop();C.memUpTo=Math.min(C.memUpTo,C.msgs.length);await save();abrir(C)}}
   if(a==='redo'&&!busy){if(C.msgs.at(-1)?.r==='assistant')C.msgs.pop();if(C.msgs.at(-1)?.r!=='user')return st('Nada para refazer.');await save();abrir(C);turno()}
