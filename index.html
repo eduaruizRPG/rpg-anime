@@ -250,10 +250,15 @@ const D=JSON.parse(localStorage.diag||'[]');
 function reg(e){D.push({mod:LAST,...e,em:Date.now()});while(D.length>100)D.shift();localStorage.diag=JSON.stringify(D)}
 async function llm(msgs,o={}){
   const t0=performance.now(),tipo=o.tipo||'resposta',ctxC=JSON.stringify(msgs).length;let ttft=0;
-  try{const out=await llm0(msgs,{...o,onTok:o.onTok&&(t=>{ttft||(ttft=performance.now()-t0);o.onTok(t)})});
+  try{let out=await llm0(msgs,{...o,onTok:o.onTok&&(t=>{ttft||(ttft=performance.now()-t0);o.onTok(t)})});
+    if(!out.trim()){reg({tipo:tipo+' (vazia, tentando de novo)',erro:'resposta vazia',ms:performance.now()-t0});
+      out=await llm0(msgs,{...o,max:Math.max(3000,(o.max||+S.tok)*3),onTok:o.onTok&&(t=>{ttft||(ttft=performance.now()-t0);o.onTok(t)})})}
     const ms=performance.now()-t0;reg({tipo,ms,ttft:ttft||ms,chars:out.length,ctx:ctxC});return out}
   catch(e){reg({tipo,erro:e.message.slice(0,120),ms:performance.now()-t0,ctx:ctxC});throw e}
 }
+/* modelos que "pensam" escondido gastam o limite e devolvem vazio: pede pensamento curto */
+const pensar=sl=>/gpt-oss/i.test(sl.model)?(sl.prov==='openrouter'?{reasoning:{effort:'low',exclude:true}}:{reasoning_effort:'low'})
+  :/qwen3/i.test(sl.model)&&sl.prov==='groq'?{reasoning_effort:'none'}:{};
 async function llm0(msgs,o={}){
   const ok=S.slots.map((s,i)=>[s,i]).filter(([s])=>s.on&&s.key&&s.model);
   if(!ok.length){openCfg();throw new Error('Configure pelo menos um perfil de IA com chave e modelo.')}
@@ -263,10 +268,11 @@ async function llm0(msgs,o={}){
     try{r=await fetch(sl.url.replace(/\/$/,'')+'/chat/completions',{method:'POST',
       headers:{'Content-Type':'application/json',Authorization:'Bearer '+sl.key},
       signal:AbortSignal.timeout(120000),
-      body:JSON.stringify({model:sl.model,messages:msgs,max_tokens:o.max||+S.tok,temperature:+S.temp,stream:!!o.onTok})})}
+      body:JSON.stringify({model:sl.model,messages:msgs,max_tokens:o.max||+S.tok,temperature:+S.temp,stream:!!o.onTok,...(o.semP?{}:pensar(sl))})})}
     catch(e){err=new Error('perfil '+(i+1)+': sem conexão');r=null;continue}
     if(r.ok){if(COOL[i]){delete COOL[i];localStorage.cool=JSON.stringify(COOL)}LAST='perfil '+(i+1)+' ('+sl.model+')';break}
     const t=(await r.text()).slice(0,300);err=new Error('perfil '+(i+1)+' '+r.status+': '+t);
+    if(r.status===400&&/reason/i.test(t)&&!o.semP)return llm0(msgs,{...o,semP:true});
     if(r.status===429||r.status===402||/quota|rate.?limit|credit/i.test(t)){
       COOL[i]=Date.now()+1000*(+r.headers.get('retry-after')||600);localStorage.cool=JSON.stringify(COOL);
       reg({tipo:'troca de IA',erro:'perfil '+(i+1)+' bateu o limite',ms:0})}
