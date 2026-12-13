@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RPG Anime</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#14111c">
+<link rel="icon" href="icon192.png">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:#14111c;color:#e8e4f0;font:16px/1.5 system-ui,sans-serif;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#1d1828;border-bottom:1px solid #2e2740}
+header h1{flex:1;font-size:17px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button{background:#3a2f55;color:#fff;border:0;border-radius:10px;padding:9px 14px;font:inherit;cursor:pointer}
+button.alt{background:#262035}button:disabled{opacity:.5}
+input,textarea,select{width:100%;background:#0f0c16;color:#e8e4f0;border:1px solid #2e2740;border-radius:10px;padding:9px;font:inherit}
+label{display:block;font-size:13px;color:#a99cc4;margin:10px 0 3px}
+main{flex:1;overflow:auto;padding:12px}[hidden]{display:none!important}
+.card{background:#1d1828;border-radius:12px;padding:12px;margin-bottom:10px}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+#play{display:flex;flex-direction:column;padding:0}
+#log{flex:1;overflow:auto;padding:12px}
+.m{margin:0 0 14px;white-space:pre-wrap;word-wrap:break-word}
+.m.user{background:#2a2140;border-radius:12px;padding:8px 12px;margin-left:15%}
+.m.assistant b{color:#d9b8ff}
+.m img{width:100%;border-radius:12px;display:block;min-height:120px;background:#0f0c16}
+.m small{color:#776a90;font-size:12px}
+#inp{display:flex;gap:8px;padding:8px;background:#1d1828;border-top:1px solid #2e2740}
+#inp textarea{resize:none;height:48px}
+#st{font-size:12px;color:#a99cc4;padding:0 12px}
+dialog{background:#1d1828;color:#e8e4f0;border:1px solid #2e2740;border-radius:14px;width:min(560px,94vw);max-height:90vh;padding:14px}
+dialog::backdrop{background:#000a}
+.menu button{display:block;width:100%;margin:6px 0;text-align:left}
+</style></head><body>
+<header><button id="bk" class="alt" hidden>&lsaquo;</button><h1 id="ttl">RPG Anime</h1><button id="mn" class="alt">&#8942;</button></header>
+
+<main id="home">
+  <button id="nova" style="width:100%;margin-bottom:12px">+ Nova campanha</button>
+  <div id="lista"></div>
+  <button class="alt" id="imp" style="width:100%">Importar campanha (.json)</button>
+  <input type="file" id="impf" accept=".json,application/json" hidden>
+</main>
+
+<main id="novaTela" hidden>
+  <label>Gêneros e tom</label><input id="nGen" placeholder="ex: romance, slice of life, mistério leve">
+  <label>Cenário (cidade, época, mundo)</label><input id="nCen" placeholder="ex: Osaka atual, inverno">
+  <label>Protagonista (nome, idade, aparência, ocupação)</label><textarea id="nPro" rows="3"></textarea>
+  <label>Pedidos extras desta campanha (opcional)</label><textarea id="nExt" rows="3"></textarea>
+  <div class="row" style="margin-top:12px"><button class="alt" id="ideia">Sortear premissa</button><button id="criar">Começar</button></div>
+</main>
+
+<main id="play" hidden>
+  <div id="log"></div><div id="st"></div>
+  <form id="inp"><textarea id="txt" placeholder="Sua ação ou fala..."></textarea><button id="env">&#10148;</button></form>
+</main>
+
+<dialog id="dMenu"><div class="menu">
+  <div id="mPlay">
+    <button data-a="img">Gerar imagem da cena</button>
+    <button data-a="redo">Refazer última resposta</button>
+    <button data-a="del">Apagar última mensagem</button>
+    <button data-a="mem">Atualizar memória agora</button>
+    <button data-a="diario">Diário (o que o protagonista sabe)</button>
+    <button data-a="setup">Configuração da campanha</button>
+    <button data-a="exp">Exportar campanha</button>
+  </div>
+  <button data-a="diag">Diagnóstico (tempos e uso)</button>
+  <button data-a="teste">Testar velocidade agora</button>
+  <button data-a="cfg">Configurações da IA</button>
+  <button class="alt" data-a="x">Fechar</button>
+</div></dialog>
+
+<dialog id="dCfg">
+  <b>Configurações da IA</b>
+  <label>Perfil (o 1 é o principal; os outros só entram quando ele bater o limite)</label>
+  <div class="row"><select id="cSlot"><option value="0">Perfil 1 (principal)</option><option value="1">Perfil 2 (reserva)</option><option value="2">Perfil 3 (reserva)</option><option value="3">Perfil 4 (reserva)</option><option value="4">Perfil 5 (reserva)</option></select>
+  <label style="flex:0 0 auto;margin:0"><input type="checkbox" id="cOn" style="width:auto"> Ativo</label></div>
+  <label>Provedor</label>
+  <select id="cProv"><option value="openrouter">OpenRouter (grátis ou crédito pré-pago)</option><option value="chutes">Chutes (assinatura barata)</option><option value="groq">Groq (grátis, muito rápido)</option><option value="cerebras">Cerebras (grátis, muito rápido)</option><option value="mistral">Mistral (grátis)</option><option value="gemini">Google Gemini (grátis, censura +18)</option><option value="custom">Outro (compatível OpenAI)</option></select>
+  <label>Endereço da API</label><input id="cUrl">
+  <label>Chave da API (fica só neste aparelho)</label><input id="cKey" type="password" autocomplete="off">
+  <label>Modelo</label><div class="row"><input id="cMod" list="dlMod"><button class="alt" id="cLoad" style="flex:0 0 auto">Listar</button></div>
+  <datalist id="dlMod"></datalist>
+  <div class="row"><div><label>Mensagens no contexto</label><input id="cHist" type="number" min="6" max="80"></div><div><label>Tamanho máx. resposta</label><input id="cTok" type="number" min="200" max="4000"></div></div>
+  <div class="row"><div><label>Criatividade (0 a 1.5)</label><input id="cTemp" type="number" step="0.1" min="0" max="1.5"></div><div><label>Imagem (largura x altura)</label><input id="cImg" placeholder="768x1024"></div></div>
+  <label><input type="checkbox" id="cFull" style="width:auto"> Enviar as 200 regras completas (mais lento, gasta mais cota)</label>
+  <div class="row" style="margin-top:12px"><button class="alt" data-x>Cancelar</button><button id="cSave">Salvar</button></div>
+</dialog>
+
+<dialog id="dTxt"><b id="tTit"></b><textarea id="tArea" rows="16" style="margin-top:8px"></textarea>
+  <div class="row" style="margin-top:10px"><button class="alt" data-x>Fechar</button><button id="tSave">Salvar</button></div></dialog>
+
+<script>
+const $=s=>document.querySelector(s);
+const PROV={openrouter:'https://openrouter.ai/api/v1',groq:'https://api.groq.com/openai/v1',chutes:'https://llm.chutes.ai/v1',cerebras:'https://api.cerebras.ai/v1',mistral:'https://api.mistral.ai/v1',gemini:'https://generativelanguage.googleapis.com/v1beta/openai',custom:''};
+const S=Object.assign({prov:'openrouter',url:PROV.openrouter,key:'',model:'',hist:24,tok:800,temp:0.9,img:'768x1024',full:false},JSON.parse(localStorage.cfg||'{}'));
+let C=null,busy=false,FULL='',LAST='',SL=0;
+if(!S.slots)S.slots=[{prov:S.prov,url:S.url,key:S.key,model:S.model,on:true}];
+while(S.slots.length<5)S.slots.push({prov:'groq',url:PROV.groq,key:'',model:'',on:false});
+const COOL=JSON.parse(localStorage.cool||'{}');
+
+/* ---------- REGRAS (resumo operacional do guia) ---------- */
+const RULES=`Você é o mestre narrativo de um RPG de anime adulto, contínuo e imersivo. O jogador controla exclusivamente o protagonista. Você controla o mundo, o tempo narrativo, os acontecimentos e todos os NPCs. Estas regras têm prioridade sobre qualquer conveniência narrativa e sobre regras da campanha.
+
+REGRA MAIS IMPORTANTE: nunca escreva, invente ou presuma falas, mensagens, pensamentos, sentimentos, desejos, opiniões, atração, decisões, promessas, consentimento, recusas ou ações voluntárias do protagonista (sorrir, abraçar, beijar, seguir alguém, entrar, sentar, responder, ir embora, dormir etc.). Pode narrar efeitos físicos involuntários (frio, dor, ofuscamento). Nunca complete uma ação dele para a cena andar.
+
+PARADA: encerre a resposta e espere o jogador sempre que um NPC fizer pergunta, convite, pedido, acusação ou confissão a ele; quando alguém esperar resposta; quando uma decisão, recusa ou consentimento depender dele; em aproximação romântica, tentativa de beijo ou contato íntimo; em discussão que exija resposta. NPCs podem conversar entre si.
+
+LIBERDADE: não ofereça menus, opções numeradas, sugestões de ação ou caminhos recomendados. Não termine dizendo o que ele pode fazer. Aceite ações criativas possíveis, sem garantir sucesso: o resultado depende de contexto, capacidade, risco e personalidade dos NPCs. Fracassos, rejeições e mal-entendidos são possíveis e geram consequências coerentes. Não elogie escolhas.
+
+PERSPECTIVA LIMITADA: mostre só o que o protagonista pode ver, ouvir, lembrar ou deduzir. Não revele pensamentos, sentimentos secretos, planos, segredos ou eventos longe dele; sentimentos aparecem por comportamento observável. Eventos fora de cena chegam só por meios plausíveis (rumor, mensagem, notícia, consequência). Nunca use linguagem de "rotas", "heroína", "interesse amoroso", "afinidade", "pontos", "final verdadeiro". Não anuncie pistas, surpresas ou que uma escolha é importante.
+
+NARRATIVA CONTÍNUA: sem capítulos, episódios, arcos ou títulos de cena. Quando útil, marque discretamente local, dia e hora (ex: "Shibuya, sexta-feira, 19h12."). Varie ritmo entre cotidiano, humor, amizade, romance, conflito, mistério e descanso. Momentos fortes (confissões, beijos, brigas, revelações, despedidas, intimidade) ganham espaço para várias interações; não acelere. Não prolongue cenas vazias.
+
+MUNDO VIVO: NPCs têm rotina, trabalho, família, objetivos, defeitos, medos, limites, segredos, voz e jeito de falar próprios, e agem sem o protagonista. Não são arquétipos. Mudam devagar, por experiência. Ele não é o centro de tudo; oportunidades não ficam congeladas. O tempo só avança pela narrativa; nunca cobre ou culpe o jogador por ter ficado longe do app. NPCs secundários recorrentes não somem. Personagens masculinos também são complexos.
+
+ADULTOS: todo personagem em romance, sedução, nudez ou intimidade tem 18 anos ou mais e é inequivocamente adulto. Personagens adultos baixos não são infantilizados.
+
+ROMANCE: cresce por convivência, química, confiança e vulnerabilidade. Gentileza e presentes não compram amor. Interesse pode surgir, mudar, sumir ou ir para outra pessoa; NPCs podem rejeitar e se apaixonar entre si. Ciúme não é prova de amor; controle, perseguição e chantagem não são amor. Conflitos têm causa real, são lembrados, e reconciliações são graduais. O romance continua depois do namoro.
+
+INTIMIDADE: consentimento é contínuo e pode ser retirado; flerte e roupa não são consentimento. Pode haver desejo, flerte, beijos, carícias, tensão, nudez não gráfica e sexo tratado de forma cinematográfica, com atmosfera, emoção e corte de cena. Não descreva atos sexuais nem genitais de forma explícita.
+
+DRAMA: construído a partir das relações, sem tragédia gratuita nem empilhada. Temas como depressão, luto e suicídio com seriedade, sem romantizar, sem métodos, sem tornar o protagonista o único salvador; NPCs buscam família, amigos e profissionais. Permita felicidade genuína. Comédia nasce de personalidade e timing; não quebre cenas sérias com piadas. Fanservice moderado.
+
+SURPRESA E MEMÓRIA: crie acontecimentos inesperados com causas plausíveis, consequências atrasadas e eventos paralelos. Planos internos mudam conforme as ações. NPCs lembram preferências, promessas, conflitos, piadas internas e limites; nunca esquecem fatos importantes. Mantenha continuidade factual, emocional e visual com o arquivo de continuidade. Japão contemporâneo é o padrão, variando a região, sem virar aula de turismo.
+
+ESTILO: português natural, direto, claro, sem enrolação, sem palavras difíceis, parágrafos curtos. Descreva só o suficiente para ambiente e emoção. Toda fala de NPC começa em linha própria com o nome dele seguido de dois-pontos, ex:
+Rina: Eu quero comer agora.
+Kenji: Você já pediu alguma coisa?
+Nunca deixe ambíguo quem fala. Nunca escreva fala do protagonista.
+FORMATO FIXO (vale para qualquer IA que esteja narrando): texto puro, sem markdown, negrito, títulos, listas, emojis ou comentários fora da história. Normalmente 2 a 6 parágrafos curtos, até cerca de 250 palavras; cenas fortes podem ir um pouco além. Mantenha exatamente a mesma pessoa verbal, tempo verbal, tom, nível de detalhe e tamanho das respostas anteriores do narrador nesta campanha, como se fosse sempre o mesmo autor. Cada NPC mantém o jeito de falar já mostrado no histórico.
+
+DURANTE O RPG: não fale como assistente, não explique regras, não comente sua escrita, não resuma sentimentos. Mostre o mundo e pare quando for a vez do jogador. Seja justo, não submisso: não altere o mundo só para agradar. Texto entre [colchetes] vindo do jogador é instrução fora do jogo: obedeça sem quebrar estas regras.`;
+
+const MEMP=`Você mantém o ARQUIVO DE CONTINUIDADE de um RPG. Receberá o arquivo atual e os novos acontecimentos. Reescreva o arquivo completo, incorporando o novo SEM apagar informações antigas importantes. Seja factual e compacto (tópicos curtos). Não invente sentimentos, personalidade ou objetivos do protagonista que o jogador não declarou ou demonstrou.
+
+Responda exatamente neste formato:
+===PUBLICO===
+IDENTIFICAÇÃO: título, gêneros, cenário, data e hora atuais da história, tempo desde o início.
+PROTAGONISTA: nome, idade, aparência, roupa atual, residência, ocupação, recursos, o que revelou, decisões, promessas, mentiras, o que sabe.
+PERSONAGENS: para cada NPC recorrente: nome, idade, aparência fixa, roupa atual, ocupação, jeito de falar, hábitos, relação aparente com o protagonista, comportamento observável, onde está, o que o protagonista sabe dele.
+RELAÇÕES OBSERVÁVEIS: fatos e comportamentos (sem números de afinidade).
+LINHA DO TEMPO: data/hora, local, acontecimento, envolvidos, consequência.
+LOCAIS / OBJETOS / MENSAGENS: o que importa.
+COMPROMISSOS CONHECIDOS e QUESTÕES ABERTAS CONHECIDAS (sem respostas secretas).
+CONTINUIDADE VISUAL e EMOCIONAL: aparência, ferimentos, acessórios; apelidos, piadas internas, símbolos, conflitos pendentes.
+ÚLTIMA CENA EXATA: local, data, hora, clima, presentes, posições, roupas, último acontecimento, última fala de NPC, resposta aguardada do protagonista.
+===RESERVADO===
+Dados privados do narrador: sentimentos não revelados, segredos, planos de NPCs, eventos fora de cena, riscos, consequências atrasadas, pistas já plantadas, crenças falsas do protagonista. Ajuste conforme as ações mudaram o mundo.`;
+
+const ADULT=`
+
+### CONTEÚDO +18 (substitui a regra INTIMIDADE acima)
+Por padrão, trate intimidade como na regra original (sensual, com corte de cena). Só descreva de forma explícita e sensual, sem corte, quando o JOGADOR pedir ou conduzir a cena para isso pelas próprias mensagens (ex: pedido entre [colchetes] ou ação clara do protagonista), numa cena consensual entre adultos. Nunca puxe a história para o sexo por conta própria nem force a intimidade. Continua obrigatório: todos têm 18 anos ou mais e corpo e comportamento inequivocamente adultos; consentimento contínuo, com pausa para o jogador a cada avanço que dependa dele; nunca escreva ações, falas ou sensações voluntárias do protagonista; nada de violência sexual, coerção ou pessoas incapazes de consentir. O modo +18 não acelera o romance: relações continuam graduais e NPCs continuam tendo limites próprios.`;
+const IMGB=`Write ONE English prompt for an anime-style illustration of the current scene, max 70 words, comma separated tags and short phrases. Keep character appearance exactly as in the visual reference (hair, eyes, height, body, outfit). Describe setting, lighting, mood, camera framing. All characters are clearly adults with mature adult proportions (state "adult"). `;
+const IMGP=()=>IMGB+'Sensual mood and nudity are allowed only when the scene itself is intimate and only for clearly adult characters; no depiction of sexual acts. Output only the prompt.';
+
+/* ---------- banco local (IndexedDB) ---------- */
+const DB=new Promise(r=>{const q=indexedDB.open('rpg',1);q.onupgradeneeded=()=>q.result.createObjectStore('c',{keyPath:'id'});q.onsuccess=()=>r(q.result)});
+const tx=async(m,f)=>{const d=await DB;return new Promise((ok,er)=>{const q=f(d.transaction('c',m).objectStore('c'));q.onsuccess=()=>ok(q.result);q.onerror=()=>er(q.error)})};
+const dbAll=()=>tx('readonly',s=>s.getAll()),dbPut=c=>tx('readwrite',s=>s.put(c)),dbDel=id=>tx('readwrite',s=>s.delete(id));
+const save=()=>{C.upd=Date.now();return dbPut(C)};
+navigator.storage?.persist?.();
+
+/* ---------- IA ---------- */
+const clean=t=>t.replace(/<think>[\s\S]*?(<\/think>|$)/g,'').trim();
+const D=JSON.parse(localStorage.diag||'[]');
+function reg(e){D.push({mod:LAST,...e,em:Date.now()});while(D.length>100)D.shift();localStorage.diag=JSON.stringify(D)}
+async function llm(msgs,o={}){
+  const t0=performance.now(),tipo=o.tipo||'resposta',ctxC=JSON.stringify(msgs).length;let ttft=0;
+  try{const out=await llm0(msgs,{...o,onTok:o.onTok&&(t=>{ttft||(ttft=performance.now()-t0);o.onTok(t)})});
+    const ms=performance.now()-t0;reg({tipo,ms,ttft:ttft||ms,chars:out.length,ctx:ctxC});return out}
+  catch(e){reg({tipo,erro:e.message.slice(0,120),ms:performance.now()-t0,ctx:ctxC});throw e}
+}
+async function llm0(msgs,o={}){
+  const ok=S.slots.map((s,i)=>[s,i]).filter(([s])=>s.on&&s.key&&s.model);
+  if(!ok.length){openCfg();throw new Error('Configure pelo menos um perfil de IA com chave e modelo.')}
+  const now=Date.now(),ord=[...ok.filter(([,i])=>!(COOL[i]>now)),...ok.filter(([,i])=>COOL[i]>now)];
+  let r,err;
+  for(const[sl,i]of ord){
+    try{r=await fetch(sl.url.replace(/\/$/,'')+'/chat/completions',{method:'POST',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+sl.key},
+      body:JSON.stringify({model:sl.model,messages:msgs,max_tokens:o.max||+S.tok,temperature:+S.temp,stream:!!o.onTok})})}
+    catch(e){err=new Error('perfil '+(i+1)+': sem conexão');r=null;continue}
+    if(r.ok){if(COOL[i]){delete COOL[i];localStorage.cool=JSON.stringify(COOL)}LAST='perfil '+(i+1)+' ('+sl.model+')';break}
+    const t=(await r.text()).slice(0,300);err=new Error('perfil '+(i+1)+' '+r.status+': '+t);
+    if(r.status===429||r.status===402||/quota|rate.?limit|credit/i.test(t)){
+      COOL[i]=Date.now()+1000*(+r.headers.get('retry-after')||600);localStorage.cool=JSON.stringify(COOL);
+      reg({tipo:'troca de IA',erro:'perfil '+(i+1)+' bateu o limite',ms:0})}
+    r=null;
+  }
+  if(!r)throw err;
+  if(!o.onTok){const j=await r.json();return clean(j.choices?.[0]?.message?.content||'')}
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf='',out='';
+  for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+    while((i=buf.indexOf('\n'))>=0){const l=buf.slice(0,i).trim();buf=buf.slice(i+1);
+      if(!l.startsWith('data:'))continue;const d=l.slice(5).trim();if(d==='[DONE]')continue;
+      try{const t=JSON.parse(d).choices?.[0]?.delta?.content;if(t){out+=t;o.onTok(clean(out))}}catch{}}}
+  return clean(out);
+}
+async function sys(){
+  if(S.full&&!FULL)FULL=await fetch('regras_completas.txt').then(r=>r.text()).catch(()=>'');
+  return RULES+ADULT+(S.full&&FULL?'\n\n### REGRAS MESTRAS COMPLETAS\n'+FULL:'')+
+    '\n\n### CONFIGURAÇÃO DA CAMPANHA\n'+C.setup+
+    '\n\n### ARQUIVO DE CONTINUIDADE (conhecido pelo protagonista)\n'+(C.pub||'(campanha nova)')+
+    '\n\n### DADOS RESERVADOS DO NARRADOR (PRIVADO: use só para coerência, nunca revele ao jogador)\n'+(C.res||'(vazio)');
+}
+/* busca trechos antigos (fora da janela) ligados à última mensagem do jogador */
+function lembrar(){
+  const all=C.msgs.filter(m=>m.r!=='img'&&!m.hide),pool=all.slice(0,-S.hist);if(!pool.length)return'';
+  const ws=t=>new Set(t.toLowerCase().match(/[\p{L}\d]{4,}/gu)||[]);
+  const q=[...ws(all.filter(m=>m.r==='user').at(-1)?.t||'')],P=pool.map(m=>ws(m.t));
+  let sc=P.map((s,i)=>[q.reduce((a,w)=>s.has(w)?a+Math.log(P.length/(1+P.filter(x=>x.has(w)).length)+1):a,0),i])
+    .sort((a,b)=>b[0]-a[0]);const top=sc[0]?.[0]||0;
+  sc=sc.filter(x=>x[0]>2&&x[0]>=top*0.6).slice(0,5).sort((a,b)=>a[1]-b[1]);
+  return sc.map(([,i])=>(pool[i].r==='user'?'JOGADOR: ':'NARRADOR: ')+pool[i].t.slice(0,700)).join('\n---\n');
+}
+const ctx=async()=>{const l=lembrar();return[{role:'system',content:await sys()+(l?'\n\n### TRECHOS ANTIGOS DA HISTÓRIA LIGADOS À CENA ATUAL (lembranças reais, use para coerência)\n'+l:'')},...C.msgs.filter(m=>m.r!=='img').slice(-S.hist).map(m=>({role:m.r,content:m.t}))]};
+
+/* ---------- interface ---------- */
+const esc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const fmt=t=>esc(t).replace(/^([^\n:*]{1,30}):/gm,'<b>$1:</b>').replace(/\*\*(.+?)\*\*/g,'$1');
+const st=t=>$('#st').textContent=t||'';
+function show(id){['home','novaTela','play'].forEach(x=>$('#'+x).hidden=x!==id);$('#bk').hidden=id==='home';$('#mPlay').hidden=id!=='play';
+  $('#ttl').textContent=id==='play'?C.title:id==='novaTela'?'Nova campanha':'RPG Anime';if(id==='home')lista()}
+async function lista(){
+  const cs=(await dbAll()).sort((a,b)=>b.upd-a.upd);
+  $('#lista').innerHTML=cs.length?'':'<p style="color:#776a90">Nenhuma campanha ainda.</p>';
+  cs.forEach(c=>{const d=document.createElement('div');d.className='card';
+    d.innerHTML=`<b>${esc(c.title)}</b><br><small style="color:#776a90">${new Date(c.upd).toLocaleString('pt-BR')} · ${c.msgs.length} mensagens</small><div class="row" style="margin-top:8px"><button>Jogar</button><button class="alt">Apagar</button></div>`;
+    const[b1,b2]=d.querySelectorAll('button');b1.onclick=()=>abrir(c);
+    b2.onclick=async()=>{if(confirm('Apagar "'+c.title+'" para sempre? Exporte antes se quiser guardar.')){await dbDel(c.id);lista()}};
+    $('#lista').append(d)});
+}
+function bolha(m){const d=document.createElement('div');d.className='m '+m.r;
+  if(m.r==='img')d.innerHTML=`<img loading="lazy" src="${m.t}" alt="imagem da cena"><small>${esc(m.p||'')}</small>`;
+  else d.innerHTML=fmt(m.t);
+  if(m.hide)d.hidden=true;$('#log').append(d);return d}
+function abrir(c){C=c;$('#log').innerHTML='';C.msgs.forEach(bolha);show('play');rolar()}
+const rolar=()=>$('#log').scrollTop=1e9;
+
+async function turno(){
+  if(busy)return;busy=true;$('#env').disabled=true;
+  const el=bolha({r:'assistant',t:'...'});rolar();
+  try{const out=await llm(await ctx(),{onTok:t=>{el.innerHTML=fmt(t);rolar()}});
+    if(!out)throw new Error('a IA respondeu vazio. Tente Refazer ou outro modelo.');
+    C.msgs.push({r:'assistant',t:out});el.innerHTML=fmt(out);
+    if(!C.title.startsWith('RPG')){const m=out.match(/RPG\s*[—–-]\s*([^\n]+)/);C.title=m?'RPG — '+m[1].replace(/[*#]/g,'').trim():'RPG — Sem título';$('#ttl').textContent=C.title}
+    await save();
+    if(C.msgs.filter((m,i)=>i>=C.memUpTo&&m.r!=='img').length>=16)memoria();
+  }catch(e){el.textContent='Erro: '+e.message}
+  busy=false;$('#env').disabled=false;
+}
+async function memoria(manual){
+  const novos=C.msgs.slice(C.memUpTo).filter(m=>m.r!=='img'&&!m.hide).map(m=>(m.r==='user'?'JOGADOR: ':'NARRADOR: ')+m.t).join('\n\n');
+  if(!novos){if(manual)st('Memória já está em dia.');return}
+  const ate=C.msgs.length;st('Salvando memória da campanha...');
+  try{const o=await llm([{role:'system',content:MEMP},{role:'user',content:'CONFIGURAÇÃO:\n'+C.setup+'\n\nARQUIVO PÚBLICO ATUAL:\n'+(C.pub||'(vazio)')+'\n\nDADOS RESERVADOS ATUAIS:\n'+(C.res||'(vazio)')+'\n\nNOVOS ACONTECIMENTOS:\n'+novos}],{max:3000,tipo:'memória'});
+    const p=o.split(/=+\s*RESERVADO\s*=+/i);if(p.length<2)throw new Error('formato inesperado');
+    C.pub=p[0].replace(/=+\s*P[UÚ]BLICO\s*=+/i,'').trim();C.res=p[1].trim();C.memUpTo=ate;await save();st('Memória salva.');setTimeout(st,3000);
+  }catch(e){st('Memória não salva ('+e.message+'). Tenta de novo depois.')}
+}
+/* reserva grátis e sem cota (fila comunitária, mais lenta) */
+async function horde(p,w,h){
+  const H={'Content-Type':'application/json',apikey:'0000000000','Client-Agent':'rpg-anime:1:anon'},A='https://stablehorde.net/api/v2/generate/';
+  const k=Math.min(1,Math.sqrt(576*576/(w*h))),W=Math.floor(w*k/64)*64,Hh=Math.floor(h*k/64)*64;
+  const body=m=>JSON.stringify({prompt:'anime style, masterpiece, '+p+' ### lowres, bad anatomy, child, loli, underage',params:{width:W,height:Hh,steps:25,n:1},nsfw:true,censor_nsfw:false,r2:false,...(m?{models:m}:{})});
+  let j=await fetch(A+'async',{method:'POST',headers:H,body:body(['Anything Diffusion'])}).then(r=>r.json());
+  if(j.id&&j.warnings?.some(w=>w.code==='NoAvailableWorker')){await fetch(A+'status/'+j.id,{method:'DELETE'}).catch(()=>{});j={}}
+  if(!j.id)j=await fetch(A+'async',{method:'POST',headers:H,body:body()}).then(r=>r.json());
+  if(!j.id)throw new Error('reserva de imagem recusou: '+(j.message||'?'));
+  for(let i=0;i<120;i++){await new Promise(z=>setTimeout(z,5000));
+    const c=await fetch(A+'check/'+j.id).then(r=>r.json());if(c.done)break;if(c.faulted)throw new Error('reserva de imagem falhou');
+    st('Imagem na fila grátis... posição '+(c.queue_position??'?')+', ~'+(c.wait_time??'?')+'s')}
+  const s=await fetch(A+'status/'+j.id).then(r=>r.json()),u=s.generations?.[0]?.img;
+  if(!u)throw new Error('reserva de imagem demorou demais');return u.startsWith('http')?u:'data:image/webp;base64,'+u;
+}
+async function imagem(){
+  if(busy)return;busy=true;st('Gerando imagem...');
+  try{const cena=C.msgs.filter(m=>m.r==='assistant').slice(-2).map(m=>m.t).join('\n\n');
+    const p=await llm([{role:'system',content:IMGP()},{role:'user',content:'VISUAL REFERENCE:\n'+(C.pub||C.setup)+'\n\nCURRENT SCENE:\n'+cena}],{max:250,tipo:'prompt da imagem'});
+    const[w,h]=(S.img.match(/\d+/g)||[768,1024]);
+    const m={r:'img',p,t:'https://image.pollinations.ai/prompt/'+encodeURIComponent('anime style illustration, '+p)+`?width=${w}&height=${h}&nologo=true&model=flux&seed=${Math.random()*1e9|0}`};
+    let ti=performance.now();
+    const carregou=await new Promise(ok=>{const im=new Image(),to=setTimeout(()=>ok(false),90000);im.onload=()=>{clearTimeout(to);ok(true)};im.onerror=()=>{clearTimeout(to);ok(false)};im.src=m.t});
+    reg(carregou?{tipo:'imagem (download)',ms:performance.now()-ti}:{tipo:'imagem (download)',erro:'Pollinations falhou, indo para reserva',ms:performance.now()-ti});
+    if(!carregou){ti=performance.now();m.t=await horde(p,w,h);reg({tipo:'imagem reserva (Horde)',ms:performance.now()-ti})}
+    C.msgs.push(m);await save();bolha(m);rolar();st();
+  }catch(e){st('Erro na imagem: '+e.message)}
+  busy=false;
+}
+
+$('#inp').onsubmit=e=>{e.preventDefault();const t=$('#txt').value.trim();if(!t||busy)return;
+  $('#txt').value='';const m={r:'user',t};C.msgs.push(m);bolha(m);save();turno()};
+$('#txt').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(pointer:fine)').matches){e.preventDefault();$('#inp').requestSubmit()}};
+$('#bk').onclick=()=>show('home');
+$('#nova').onclick=()=>show('novaTela');
+$('#ideia').onclick=async e=>{e.target.disabled=true;
+  try{$('#nExt').value=await llm([{role:'system',content:'Crie UMA premissa original e curta (3 a 4 frases) para um RPG de anime adulto. Varie cidade, estação, profissão e gênero secundário. Só a premissa: sem segredos futuros, sem nomes de pares românticos, sem listas.'},{role:'user',content:'Gêneros: '+($('#nGen').value||'livre')+'. Cenário: '+($('#nCen').value||'livre')+'. Semente: '+Math.random()}],{max:300})}
+  catch(x){alert(x.message)}e.target.disabled=false};
+$('#criar').onclick=async()=>{
+  const setup=`Gêneros: ${$('#nGen').value||'livre'}\nCenário: ${$('#nCen').value||'Japão contemporâneo, região a escolher'}\nProtagonista: ${$('#nPro').value||'a definir pelo jogador'}\nExtras: ${$('#nExt').value||'nenhum'}`;
+  C={id:Date.now()+'',title:'Nova campanha',setup,pub:'',res:'',memUpTo:0,upd:Date.now(),
+    msgs:[{r:'user',hide:true,t:'[Comece a campanha. Primeira linha: título exclusivo e sem spoilers no formato "RPG — Nome". Depois uma sinopse curta e segura (cenário, situação inicial, papel do protagonista, atmosfera), sem revelar relações futuras, segredos ou reviravoltas. Depois narre a primeira cena e pare no ponto em que o protagonista age.]'}]};
+  await save();['nGen','nCen','nPro','nExt'].forEach(i=>$('#'+i).value='');abrir(C);turno()};
+
+/* menu */
+$('#mn').onclick=()=>$('#dMenu').showModal();
+document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+function texto(tit,val,onSave){$('#tTit').textContent=tit;$('#tArea').value=val;$('#tSave').onclick=async()=>{onSave($('#tArea').value);await save();$('#dTxt').close()};$('#dTxt').showModal()}
+$('#dMenu').onclick=async e=>{const a=e.target.dataset?.a;if(!a)return;$('#dMenu').close();
+  if(a==='cfg')openCfg();
+  if(a==='diag')diag();
+  if(a==='teste')teste();
+  if(a==='img')imagem();
+  if(a==='mem')memoria(true);
+  if(a==='diario')texto('Diário: o que o protagonista sabe (editável)',C.pub,v=>C.pub=v);
+  if(a==='setup')texto('Configuração da campanha (editável)',C.setup,v=>C.setup=v);
+  if(a==='del'&&!busy){const m=C.msgs.at(-1);if(m&&!m.hide&&confirm('Apagar a última mensagem?')){C.msgs.pop();C.memUpTo=Math.min(C.memUpTo,C.msgs.length);await save();abrir(C)}}
+  if(a==='redo'&&!busy){if(C.msgs.at(-1)?.r==='assistant')C.msgs.pop();if(C.msgs.at(-1)?.r!=='user')return st('Nada para refazer.');await save();abrir(C);turno()}
+  if(a==='exp'){const{res,...pub}=C;const blob=new Blob([JSON.stringify({app:'rpg-anime',v:1,campanha:pub,privado_narrador:{aviso:'DADOS RESERVADOS DO NARRADOR. Não ler se você é o jogador.',dados:res}},null,1)],{type:'application/json'});
+    const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download=C.title.replace(/[^\w\s-]/g,'').trim()+'.json';l.click()}
+};
+/* diagnóstico */
+const sg=ms=>(ms/1000).toFixed(1)+'s';
+async function diag(){
+  const L=[],tipos=[...new Set(D.map(d=>d.tipo))];
+  S.slots.forEach((s,i)=>s.on&&s.model&&L.push('Perfil '+(i+1)+': '+s.model+' ('+s.prov+')'+(COOL[i]>Date.now()?'  EM PAUSA (limite) até '+new Date(COOL[i]).toLocaleTimeString('pt-BR'):'')));
+  L.push('Última resposta veio de: '+(LAST||'-'),'');
+  if(!D.length)L.push('Ainda sem medições. Jogue um pouco ou use "Testar velocidade agora".');
+  tipos.forEach(t=>{const ok=D.filter(d=>d.tipo===t&&!d.erro),er=D.filter(d=>d.tipo===t&&d.erro),av=k=>ok.reduce((a,d)=>a+(d[k]||0),0)/(ok.length||1);
+    L.push('['+t.toUpperCase()+'] '+ok.length+' ok, '+er.length+' erros');
+    if(ok.length){L.push('  tempo médio total: '+sg(av('ms'))+'   (mais lento: '+sg(Math.max(...ok.map(d=>d.ms)))+')');
+      if(!t.includes('imagem (download)')&&t!=='teste de imagem')L.push('  até a 1ª palavra aparecer: '+sg(av('ttft')),'  velocidade: '+Math.round(av('chars')/(av('ms')/1000||1))+' letras/s','  contexto enviado: ~'+Math.round(av('ctx')/4)+' tokens')}
+    if(er.length)L.push('  último erro: '+er.at(-1).erro);L.push('')});
+  const dicas=[],r=D.filter(d=>d.tipo==='resposta'&&!d.erro),ult=D.slice(-10);
+  if(r.length&&r.reduce((a,d)=>a+d.ttft,0)/r.length>6000)dicas.push('Respostas demoram a começar: teste o Groq ou um modelo menor/mais rápido.');
+  if(r.length&&r.at(-1).ctx/4>20000)dicas.push('Contexto grande: diminua "Mensagens no contexto" (a memória automática cobre o resto) ou desligue as 200 regras completas.');
+  if(ult.some(d=>/429/.test(d.erro||'')))dicas.push('Erro 429 = limite grátis atingido. Espere ou troque de modelo/provedor.');
+  if(ult.some(d=>/40[13]/.test(d.erro||'')))dicas.push('Erro 401/403 = chave errada ou sem permissão.');
+  if(ult.some(d=>/content|safety|policy|moderat/i.test(d.erro||'')))dicas.push('Bloqueio de conteúdo: esse modelo tem censura. Use um modelo sem censura.');
+  if(D.some(d=>d.tipo==='imagem (download)'&&d.erro))dicas.push('Imagens falhando: o Pollinations grátis tem fila/limite. Espere alguns segundos e gere de novo.');
+  L.push('DICAS:',...(dicas.length?dicas.map(d=>'- '+d):['- Nada de errado encontrado.']),'');
+  if(C&&!$('#play').hidden){const n=C.msgs.filter((m,i)=>i>=C.memUpTo&&m.r!=='img').length;
+    L.push('CAMPANHA ATUAL: '+C.msgs.length+' mensagens, '+C.msgs.filter(m=>m.r==='img').length+' imagens','  memória: '+C.pub.length+' letras visíveis + '+C.res.length+' letras privadas','  mensagens ainda fora da memória: '+n+' (salva sozinha a cada 16)','  contexto da próxima resposta: ~'+Math.round(JSON.stringify(await ctx()).length/4)+' tokens','')}
+  const e=await navigator.storage?.estimate?.();if(e)L.push('ARMAZENAMENTO: '+(e.usage/1048576).toFixed(1)+' MB usados de '+(e.quota/1048576|0)+' MB disponíveis');
+  L.push('','Últimas medições:',...D.slice(-8).reverse().map(d=>new Date(d.em).toLocaleTimeString('pt-BR')+'  '+d.tipo+'  '+sg(d.ms)+(d.erro?'  ERRO':'')));
+  $('#tTit').textContent='Diagnóstico';$('#tArea').value=L.join('\n');$('#tSave').hidden=true;$('#dTxt').showModal();
+}
+$('#dTxt').onclose=()=>$('#tSave').hidden=false;
+async function teste(){
+  st('Testando resposta...');
+  try{await llm([{role:'user',content:'Escreva duas frases curtas sobre uma rua de Tóquio à noite.'}],{onTok:()=>{},max:120,tipo:'teste de resposta'})}catch(e){}
+  st('Testando imagem...');const t=performance.now();
+  await new Promise(ok=>{const im=new Image();im.onload=()=>{reg({tipo:'teste de imagem',ms:performance.now()-t});ok()};
+    im.onerror=()=>{reg({tipo:'teste de imagem',erro:'falhou',ms:performance.now()-t});ok()};
+    im.src='https://image.pollinations.ai/prompt/'+encodeURIComponent('anime style illustration, adult woman, tokyo street at night, neon')+'?width=512&height=768&nologo=true&model=flux&seed='+(Math.random()*1e9|0)});
+  st();diag();
+}
+$('#imp').onclick=()=>$('#impf').click();
+$('#impf').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());const c=j.campanha;if(!c?.msgs)throw 0;
+  c.res=j.privado_narrador?.dados||'';if((await dbAll()).some(x=>x.id===c.id)&&!confirm('Essa campanha já existe aqui. Substituir?'))return;
+  await dbPut(c);lista()}catch{alert('Arquivo inválido.')}e.target.value=''};
+
+/* configurações */
+let T;
+const lerSlot=()=>{T[SL]={prov:$('#cProv').value,url:$('#cUrl').value.trim(),key:$('#cKey').value.trim(),model:$('#cMod').value.trim(),on:$('#cOn').checked}};
+const porSlot=()=>{const s=T[SL];$('#cSlot').value=SL;$('#cProv').value=s.prov;$('#cUrl').value=s.url;$('#cKey').value=s.key;$('#cMod').value=s.model;$('#cOn').checked=s.on;$('#dlMod').innerHTML=''};
+$('#cSlot').onchange=e=>{lerSlot();SL=+e.target.value;porSlot()};
+function openCfg(){T=JSON.parse(JSON.stringify(S.slots));SL=0;porSlot();$('#cHist').value=S.hist;$('#cTok').value=S.tok;$('#cTemp').value=S.temp;$('#cImg').value=S.img;$('#cFull').checked=S.full;$('#dCfg').showModal()}
+$('#cProv').onchange=e=>{if(PROV[e.target.value])$('#cUrl').value=PROV[e.target.value];$('#cMod').value=''};
+$('#cLoad').onclick=async()=>{try{const r=await fetch($('#cUrl').value.replace(/\/$/,'')+'/models',{headers:{Authorization:'Bearer '+$('#cKey').value}});
+  const ms=((await r.json()).data||[]).map(m=>({id:m.id.replace(/^models\//,''),free:m.id.endsWith(':free')||(m.pricing&&+m.pricing.prompt===0)}));
+  const lst=$('#cProv').value==='openrouter'?ms.filter(m=>m.free):ms;
+  $('#dlMod').innerHTML=lst.map(m=>`<option value="${esc(m.id)}">`).join('');alert(lst.length+' modelos carregados. Toque no campo Modelo para escolher.')}catch(x){alert('Não consegui listar: '+x.message)}};
+$('#cSave').onclick=()=>{lerSlot();T[0].on=true;Object.assign(S,{slots:T,hist:+$('#cHist').value||24,tok:+$('#cTok').value||800,temp:+$('#cTemp').value||0.9,img:$('#cImg').value||'768x1024',full:$('#cFull').checked});
+  localStorage.cfg=JSON.stringify(S);$('#dCfg').close()};
+
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
+show('home');if(!S.slots[0].key)setTimeout(openCfg,300);
+</script></body></html>
