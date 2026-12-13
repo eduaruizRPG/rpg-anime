@@ -253,7 +253,7 @@ const clean=t=>t.replace(/<think>[\s\S]*?(<\/think>|$)/g,'').trim();
 const D=JSON.parse(localStorage.diag||'[]');
 function reg(e){D.push({mod:LAST,...e,em:Date.now()});while(D.length>100)D.shift();localStorage.diag=JSON.stringify(D)}
 async function llm(msgs,o={}){
-  const t0=performance.now(),tipo=o.tipo||'resposta',ctxC=JSON.stringify(msgs).length;let ttft=0;
+  const t0=performance.now(),tipo=o.tipo||'resposta',ctxC=JSON.stringify(msgs).length;let ttft=0;o={...o,tipo};
   try{let out=await llm0(msgs,{...o,onTok:o.onTok&&(t=>{ttft||(ttft=performance.now()-t0);o.onTok(t)})});
     if(!out.trim()){reg({tipo:tipo+' (vazia, tentando de novo)',erro:'resposta vazia',ms:performance.now()-t0});
       out=await llm0(msgs,{...o,max:Math.max(3000,(o.max||+S.tok)*3),onTok:o.onTok&&(t=>{ttft||(ttft=performance.now()-t0);o.onTok(t)})})}
@@ -265,8 +265,9 @@ const espera=t=>{if(!/ 429|rate.?limit/i.test(t))return 0;const m=t.match(/try a
 const amigavel=t=>/ 429|rate.?limit/i.test(t)?(/per day|TPD|RPD/i.test(t)?'a cota grátis de HOJE desse modelo acabou. Cadastre outro modelo ou provedor no Perfil 2 em Configurações da IA.':'limite por minuto da IA atingido. Espere um pouco e toque em Refazer.')
   :/ 40[13]/.test(t)?'chave da IA recusada. Confira a chave em Configurações da IA.':/ 402|credit|saldo/i.test(t)?'sem crédito nesse provedor.':t.slice(0,160);
 /* modelos que "pensam" escondido gastam o limite e devolvem vazio: pede pensamento curto */
-const pensar=sl=>/gpt-oss/i.test(sl.model)?(sl.prov==='openrouter'?{reasoning:{effort:'low',exclude:true}}:{reasoning_effort:'low'})
-  :/qwen3/i.test(sl.model)&&sl.prov==='groq'?{reasoning_effort:'none'}:{};
+const raciocina=sl=>/gpt-oss|deepseek-r1|qwen3|thinking|reason/i.test(sl.model);
+const pensar=(sl,tipo)=>{const ef=tipo==='resposta'?'medium':'low';return /gpt-oss/i.test(sl.model)?(sl.prov==='openrouter'?{reasoning:{effort:ef,exclude:true}}:{reasoning_effort:ef})
+  :/qwen3/i.test(sl.model)&&sl.prov==='groq'?{reasoning_effort:tipo==='resposta'?'default':'none'}:{}};
 async function llm0(msgs,o={}){
   const ok=S.slots.map((s,i)=>[s,i]).filter(([s])=>s.on&&s.key&&s.model);
   if(!ok.length){openCfg();throw new Error('Configure pelo menos um perfil de IA com chave e modelo.')}
@@ -276,7 +277,7 @@ async function llm0(msgs,o={}){
     try{r=await fetch(sl.url.replace(/\/$/,'')+'/chat/completions',{method:'POST',
       headers:{'Content-Type':'application/json',Authorization:'Bearer '+sl.key},
       signal:AbortSignal.timeout(120000),
-      body:JSON.stringify({model:sl.model,messages:msgs,max_tokens:o.max||+S.tok,temperature:+S.temp,stream:!!o.onTok,...(o.semP?{}:pensar(sl))})})}
+      body:JSON.stringify({model:sl.model,messages:msgs,max_tokens:(o.max||+S.tok)+(raciocina(sl)&&o.tipo==='resposta'?2500:0),temperature:+S.temp,stream:!!o.onTok,...(o.semP?{}:pensar(sl,o.tipo))})})}
     catch(e){err=new Error('perfil '+(i+1)+': sem conexão');r=null;continue}
     if(r.ok){if(COOL[i]){delete COOL[i];localStorage.cool=JSON.stringify(COOL)}LAST='perfil '+(i+1)+' ('+sl.model+')';break}
     const t=(await r.text()).slice(0,300);err=new Error('perfil '+(i+1)+' '+r.status+': '+t);
@@ -339,7 +340,11 @@ function lembrar(){
 }
 const ctx=async ev=>{const l=lembrar(),o=getOp(C);
   const sug=ev&&o.ev&&Math.random()<0.3?'\n\n### SUGESTÃO PARA ESTA RESPOSTA (só se couber naturalmente agora, sem forçar e sem interromper momento importante)\nIntroduza ou mencione '+[...EVT,...(o.cel?['uma mensagem de celular de alguém']:[])][Math.random()*(EVT.length+(o.cel?1:0))|0]+'.':'';
-  return[{role:'system',content:await sys()+sug+(l?'\n\n### TRECHOS ANTIGOS DA HISTÓRIA LIGADOS À CENA ATUAL (lembranças reais, use para coerência)\n'+l:'')},...C.msgs.filter(m=>narr(m)).slice(-S.hist).map(m=>({role:m.r,content:m.t}))]};
+  return[{role:'system',content:await sys()+sug+(l?'\n\n### TRECHOS ANTIGOS DA HISTÓRIA LIGADOS À CENA ATUAL (lembranças reais, use para coerência)\n'+l:'')},...lembrete(C.msgs.filter(m=>narr(m)).slice(-S.hist).map(m=>({role:m.r,content:m.t})))]};
+/* lembrete curto colado na última mensagem do jogador: modelos menores obedecem mais ao que vem por último */
+function lembrete(h){const i=h.findLastIndex(m=>m.role==='user');if(i<0)return h;const p=C.est?.protagonista||{};
+  const quem=p.idade_atual||p.condicao?'O protagonista AGORA: '+[p.idade_atual,p.condicao].filter(Boolean).join('; ')+'. Todos tratam ele exatamente assim (ex: com bebê se fala como bebê, ninguém espera resposta dele). ':'Trate o protagonista conforme a idade e a condição atuais dele. ';
+  h[i]={...h[i],content:h[i].content+'\n\n[Lembrete do app para o narrador, não responda a isto: '+quem+'Texto entre parênteses é pensamento ou direção do jogador: NPCs não ouvem pensamentos. Mova a história: o mundo e os NPCs tomam iniciativa e algo acontece. Nunca escreva falas, ações ou pensamentos do protagonista.]'};return h}
 
 /* ---------- interface ---------- */
 const esc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
@@ -432,7 +437,7 @@ async function turno(){
     camp.upd=Date.now();await dbPut(camp);if(C===camp)quando();
     let fila=camp.plano?Promise.resolve():plano(camp);
     if(C===camp&&camp.msgs.filter((m,i)=>i>=camp.memUpTo&&narr(m)).length>=16)fila=memoria();
-    if(!camp.est||camp.msgs.filter((m,i)=>i>=(camp.estUpTo||0)&&narr(m)&&!m.hide).length>=8)fila.then(()=>new Promise(z=>setTimeout(z,camp.est?20000:1000))).then(()=>estado(camp));
+    if(!camp.est||camp.est.protagonista?.condicao===undefined||camp.msgs.filter((m,i)=>i>=(camp.estUpTo||0)&&narr(m)&&!m.hide).length>=8)fila.then(()=>new Promise(z=>setTimeout(z,camp.est?20000:1000))).then(()=>estado(camp));
   }catch(e){el.textContent='Erro: '+(e.name==='TimeoutError'?'a IA demorou demais. Toque em Refazer.':e.message)}
   busy=false;$('#env').disabled=false;
 }
@@ -526,7 +531,7 @@ $('#criar').onclick=async()=>{
 /* ---------- estado: você, personagens, afinidade, fatos, promessas ---------- */
 const FATOS={aniversario:'Aniversário',comida:'Comida favorita',hobby:'Hobby',gosta:'Gosta de',odeia:'Não gosta de',familia:'Família',sonho:'Sonho'};
 const ESTP=atr=>`Você atualiza a FICHA DE ESTADO de um RPG. Receberá a ficha atual, a configuração, a memória e os acontecimentos novos. Devolva SÓ o JSON completo e atualizado, sem nenhum texto fora dele, neste formato:
-{"protagonista":{"resumo":"2 ou 3 frases: quem é e a situação atual","nivel":1,"atributos":{},"itens":[]},
+{"protagonista":{"resumo":"2 ou 3 frases: quem é e a situação atual","idade_atual":"idade dele AGORA na história (ex: recém-nascido, 3 anos, 18 anos)","condicao":"o que ele consegue fazer agora (ex: bebê: não fala, não anda, não entende frases; ou: adulto saudável; ferido na perna)","nivel":1,"atributos":{},"itens":[]},
 "npcs":[{"nome":"","quem":"quem é e de onde conhece o protagonista, curto","importante":false,"idade":"","altura":"","nacionalidade":"","afinidade":30,"relacao":"Desconhecido|Conhecido|Colega|Amigo|Amigo próximo|Interesse romântico|Namorando|Rival|Inimigo|Família","jeito":"personalidade em poucas palavras","idade_aparente":"","mente":{"objetivo":"","medo":"","humor":"","opiniao":"o que pensa do protagonista agora","sabe_dele":"o que sabe e o que não sabe sobre o protagonista"},"sabe":{"aniversario":"","comida":"","hobby":"","gosta":"","odeia":"","familia":"","sonho":""},"extras":[]}],
 "promessas":[{"texto":"","com":"","quando":""}],
 "lugar":"local atual curto","ambiente":"uma palavra: escola, casa, cidade, noite, praia, floresta, neve, festival, fantasia, terror, trabalho ou outro"}
