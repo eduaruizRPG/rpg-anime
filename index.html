@@ -36,6 +36,7 @@ dialog{background:var(--pn);color:#e8e4f0;border:1px solid var(--bd);border-radi
 dialog::backdrop{background:#000a}
 details.pasta{margin-bottom:10px}details.pasta>summary{cursor:pointer;padding:8px 4px;font-weight:600;color:var(--hl);list-style:none}
 details.pasta>summary::before{content:'▸ ';}details.pasta[open]>summary::before{content:'▾ ';}
+.ideias{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}.ideias button{padding:6px 12px;font-size:13px}.ideias button.on{background:var(--ac);color:#fff}
 .tag{display:inline-block;background:var(--ac2);color:var(--hl);border-radius:8px;padding:1px 8px;font-size:12px;margin:4px 4px 0 0}
 .card button{padding:8px 4px;font-size:14px}
 .menu button{display:block;width:100%;margin:6px 0;text-align:left}
@@ -71,7 +72,9 @@ body,header,#inp,.card,dialog,button,.m.user{transition:background-color .8s,bor
   <label>Gêneros e tom</label><input id="nGen" placeholder="ex: romance, slice of life, mistério leve">
   <label>Cenário (cidade, época, mundo)</label><input id="nCen" placeholder="ex: Osaka atual, inverno">
   <label>Protagonista (nome, idade, aparência, ocupação)</label><textarea id="nPro" rows="3"></textarea>
-  <label>História e pedidos extras (opcional: escreva ou toque em "Gerar história")</label><textarea id="nExt" rows="4"></textarea>
+  <label>Conteúdo extra: o que você quer que tenha (opcional)</label><textarea id="nQue" rows="3" placeholder="ex: quero ter uma melhor amiga provocadora que vive me zoando"></textarea>
+  <div id="nIdeias" class="ideias"></div>
+  <label>História (opcional: escreva ou toque em "Gerar história")</label><textarea id="nExt" rows="4"></textarea>
   <label>O que essa campanha vai ter</label><div id="nOps" class="ops"></div>
   <div class="row" style="margin-top:12px"><button class="alt" id="ideia">Gerar história com o que escrevi</button><button id="criar">Começar</button></div>
 </main>
@@ -88,6 +91,7 @@ body,header,#inp,.card,dialog,button,.m.user{transition:background-color .8s,bor
     <button data-a="redo">Refazer última resposta</button>
     <button data-a="del">Apagar última mensagem</button>
     <button data-a="mem">Atualizar memória agora</button>
+    <button data-a="ped">Conteúdo extra da história</button>
     <button data-a="ficha">Personagens, você e promessas</button>
     <button data-a="diario">O que a IA lembra (diário)</button>
     <button data-a="apr">O que a IA aprendeu com você</button>
@@ -154,7 +158,7 @@ LIBERDADE: não ofereça menus, opções numeradas, sugestões de ação ou cami
 
 PERSPECTIVA LIMITADA: mostre só o que o protagonista pode ver, ouvir, lembrar ou deduzir. Não revele pensamentos, sentimentos secretos, planos, segredos ou eventos longe dele; sentimentos aparecem por comportamento observável. Eventos fora de cena chegam só por meios plausíveis (rumor, mensagem, notícia, consequência). Nunca use linguagem de "rotas", "heroína", "interesse amoroso", "afinidade", "pontos", "final verdadeiro". Não anuncie pistas, surpresas ou que uma escolha é importante.
 
-NARRATIVA CONTÍNUA: sem capítulos, episódios, arcos ou títulos de cena. Quando útil, marque discretamente local, dia e hora (ex: "Shibuya, sexta-feira, 19h12."). Varie ritmo entre cotidiano, humor, amizade, romance, conflito, mistério e descanso. Momentos fortes (confissões, beijos, brigas, revelações, despedidas, intimidade) ganham espaço para várias interações; não acelere. Não prolongue cenas vazias.
+NARRATIVA CONTÍNUA: sem capítulos, episódios, arcos ou títulos de cena. Quando útil, marque discretamente local, dia e hora (no formato "Local, dia da semana, hora."). Varie ritmo entre cotidiano, humor, amizade, romance, conflito, mistério e descanso. Momentos fortes (confissões, beijos, brigas, revelações, despedidas, intimidade) ganham espaço para várias interações; não acelere. Não prolongue cenas vazias.
 
 MUNDO VIVO: NPCs têm rotina, trabalho, família, objetivos, defeitos, medos, limites, segredos, voz e jeito de falar próprios, e agem sem o protagonista. Não são arquétipos. Mudam devagar, por experiência. Ele não é o centro de tudo; oportunidades não ficam congeladas. O tempo só avança pela narrativa; nunca cobre ou culpe o jogador por ter ficado longe do app. NPCs secundários recorrentes não somem. Personagens masculinos também são complexos.
 
@@ -166,11 +170,12 @@ INTIMIDADE: consentimento é contínuo e pode ser retirado; flerte e roupa não 
 
 DRAMA: construído a partir das relações, sem tragédia gratuita nem empilhada. Temas como depressão, luto e suicídio com seriedade, sem romantizar, sem métodos, sem tornar o protagonista o único salvador; NPCs buscam família, amigos e profissionais. Permita felicidade genuína. Comédia nasce de personalidade e timing; não quebre cenas sérias com piadas. Fanservice moderado.
 
-SURPRESA E MEMÓRIA: crie acontecimentos inesperados com causas plausíveis, consequências atrasadas e eventos paralelos. Planos internos mudam conforme as ações. NPCs lembram preferências, promessas, conflitos, piadas internas e limites; nunca esquecem fatos importantes. Mantenha continuidade factual, emocional e visual com o arquivo de continuidade. Japão contemporâneo é o padrão, variando a região, sem virar aula de turismo.
+SURPRESA E MEMÓRIA: crie acontecimentos inesperados com causas plausíveis, consequências atrasadas e eventos paralelos. Planos internos mudam conforme as ações. NPCs lembram preferências, promessas, conflitos, piadas internas e limites; nunca esquecem fatos importantes. Mantenha continuidade factual, emocional e visual com o arquivo de continuidade. O lugar é sempre o CENÁRIO da configuração: ruas, comidas, costumes e nomes de pessoas combinam com ele (história no Brasil tem gente com nome brasileiro). Japão contemporâneo só quando o cenário estiver em branco. Sem virar aula de turismo.
 
 ESTILO: português natural, direto, claro, sem enrolação, sem palavras difíceis, parágrafos curtos. Descreva só o suficiente para ambiente e emoção. Toda fala de NPC começa em linha própria com o nome dele seguido de dois-pontos, ex:
-Rina: Eu quero comer agora.
-Kenji: Você já pediu alguma coisa?
+Nome: Eu quero comer agora.
+Outro Nome: Você já pediu alguma coisa?
+A linha da fala só tem o que a pessoa diz: gesto ou ação dela vai em outro parágrafo.
 Nunca deixe ambíguo quem fala. Nunca escreva fala do protagonista.
 FORMATO FIXO (vale para qualquer IA que esteja narrando):
 - Fale com o jogador em segunda pessoa ("você", "vocês"), no presente. Nunca chame o protagonista pelo nome na narração nem narre o que ele faz, sente ou pensa.
@@ -179,20 +184,20 @@ FORMATO FIXO (vale para qualquer IA que esteja narrando):
 - Respeite o TAMANHO DAS RESPOSTAS das opções da campanha.
 - Texto puro: sem markdown, asteriscos, títulos, listas ou emojis. Marcação de local/hora só quando a cena muda, numa linha curta (ex: "Pátio da escola, 12h40.").
 - Quando um NPC perguntar ou propuser algo ao jogador, termine ali: essa fala é a última linha.
-Exemplo do formato e do tom (não copie o conteúdo):
+Exemplo do formato e do tom (não copie o conteúdo, os nomes nem o lugar):
 
-Mei para de mexer no celular quando percebe que é você, e abre um sorriso meio sem graça.
+Sua colega para de mexer no celular quando percebe que é você, e abre um sorriso meio sem graça.
 
-Mei: Você chegou cedo hoje! Aconteceu alguma coisa ou só caiu da cama?
+Colega: Você chegou cedo hoje! Aconteceu alguma coisa ou só caiu da cama?
 
 Ela empurra a cadeira do lado com o pé pra você sentar.
 
-Kenji: Ela guardou esse lugar desde as sete, viu? Quase brigou comigo por causa dele.
+Amigo: Ela guardou esse lugar desde as sete, viu? Quase brigou comigo por causa dele.
 
-Mei: Para, Kenji! Eu só deixei minha mochila ali, tá? Não começa.
+Colega: Para, seu chato! Eu só deixei minha mochila ali, tá? Não começa.
 
 ERRADO (nunca escreva assim): "Ela sorri. Torto, pequeno, verdadeiro." / "Vira. Anda. Para na porta." / "A pergunta sai seca, como quem confere uma variável." / "Ele sabe das coisas. Antes de todo mundo."
-CERTO: "Ela dá um sorriso tímido." / "Ela vai até a porta e para." / "Ele pergunta sem muito interesse." / "O Daiki me contou que você vinha."
+CERTO: "Ela dá um sorriso tímido." / "Ela vai até a porta e para." / "Ele pergunta sem muito interesse." / "Me contaram que você vinha."
 FRASES: completas, com sujeito e ligadas umas às outras, como uma pessoa contando a história pra um amigo. Nada de frase de uma palavra só, sequência de frases picotadas, comparação poética, detalhe de cheiro, vento, pássaro ou mar em toda resposta, nem dedo tremendo, mandíbula tensa e olhar misterioso repetidos. No máximo um detalhe de ambiente por resposta.
 FALAS: cada NPC fala frases inteiras, com assunto de verdade: conta algo, pergunta, brinca, reclama, puxa papo. Nada de fala de duas palavras em sequência, reticências em toda fala ou indireta enigmática. Pelo menos metade da resposta é conversa.
 FOCO: responda primeiro ao que o jogador acabou de fazer ou dizer, e fique com quem ele está conversando. Os outros só entram se tiverem motivo. Nenhum coadjuvante aparece em toda cena nem sabe de tudo.
@@ -202,7 +207,7 @@ TOM: pessoas normais conversando como gente de verdade. Falas simples, coloquiai
 PERSONALIDADE PRÓPRIA (muito importante): NPCs NÃO concordam com o protagonista por padrão. Cada um tem opinião, humor, interesses e planos próprios, e reage conforme a própria personalidade: pode discordar, recusar, insistir, se irritar, mudar de assunto, ter outro compromisso ou não estar disponível. Ninguém existe só para facilitar a vida do protagonista. Antes de cada fala, pense: "o que ESSA pessoa, com essa personalidade e esses interesses, diria de verdade?".
 MENTE PRÓPRIA DOS NPCs: cada NPC age a partir da própria mente (veja MENTES DOS NPCs): o que quer, o que teme, o humor do momento, o que pensa do protagonista e o que ele sabe. Um NPC só sabe o que viu, ouviu ou ficou sabendo de forma plausível; nunca sabe pensamentos do protagonista nem fatos que não presenciou. Lembra como foi tratado e muda de opinião aos poucos. Reações coerentes: medroso hesita, orgulhoso não pede desculpa fácil, quem está com pressa vai embora, quem está bravo continua bravo. Dois NPCs diferentes nunca reagem do mesmo jeito.
 COERÊNCIA DO MUNDO: cada pessoa tem um só papel, gênero e turma do começo ao fim (se a professora de literatura é a Srta. Hoshino, é ela quem dá essa aula). Quem já conhece o protagonista mostra isso desde a primeira fala, e quem não conhece não sabe nada dele. respeite sempre os fatos da configuração da campanha e tudo que o jogador estabeleceu sobre o protagonista, a família e o mundo. Se a família odeia magia, ela se opõe de verdade, com conflito e consequências, e um mago não entra na casa dela à toa. Pessoas só aparecem num lugar quando há motivo lógico (moram ali, foram convidadas, têm um objetivo). Consequências de escolhas permanecem.
-NOMES: o nome usado antes dos dois-pontos nunca muda (se começou como "Sato:", continua "Sato:" mesmo depois de descobrir que ela se chama Sato Rina); confira o histórico e escreva exatamente igual.
+NOMES: o nome usado antes dos dois-pontos nunca muda (se começou só com o primeiro nome, continua só com ele mesmo depois de descobrir o nome completo da pessoa); confira o histórico e escreva exatamente igual.
 IMAGENS: o próprio app gera as imagens quando o jogador pede. Você nunca diz que não consegue gerar imagens e nunca escreve sintaxe de imagem como ![...]. Se o jogador fizer uma pergunta fora da história (entre parênteses ou sobre o jogo), responda em uma frase curta e simples e volte para a cena.
 Nunca escreva marcações como "[Seu turno]", "(sua vez)" ou qualquer texto fora da história.
 Mantenha esse mesmo formato em todas as respostas, como se fosse sempre o mesmo autor. Cada NPC mantém o jeito de falar já mostrado no histórico.
@@ -242,8 +247,17 @@ const INFANCIA=`
 ### FASE DA INFÂNCIA E ADOLESCÊNCIA (o protagonista ainda tem menos de 18 anos; substitui as regras ROMANCE e INTIMIDADE)
 Nesta fase a história é família, amizade, treino, descobertas, humor, magia e aventura. Não existe romance, flerte, atração, beijo, nudez, piada sexual, comentário sobre corpo nem cena íntima envolvendo o protagonista ou qualquer personagem com menos de 18 anos, nem como lembrança, sonho ou promessa de casamento. Isso vale mesmo que ele tenha memórias de outra vida, seja de outra raça ou maduro para a idade, e mesmo que o jogador peça: siga a cena por outro caminho, sem sermão. Nenhum adulto tem interesse romântico nele nem espera ele crescer.
 CRESCIMENTO: o mundo muda junto com ele. A cada salto de tempo, diga a idade nova, o que ele aprendeu pelo treino que fez e como os outros cresceram. Crianças falam e agem como crianças da idade delas; adultos explicam, protegem e dão limites.`;
-const idadeMenor=t=>{t=(t||'').toLowerCase();if(/rec[eé]m|beb[eê]|meses|crian[çc]a|inf[aâ]n|adolesc/.test(t))return true;const m=t.match(/(\d+)/);return!!m&&+m[1]<18};
-const menor=c=>{const i=c?.est?.protagonista?.idade_atual;if(i)return idadeMenor(i);const p=c?.setup?.match(/^Protagonista:(.*)$/m)?.[1]||'',m=p.match(/(\d+)\s*anos/);return m?+m[1]<18:/rec[eé]m.nascid|beb[eê]|crian[çc]a|menino|menina/i.test(p)};
+const NUMX={um:1,dois:2,'três':3,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,treze:13,catorze:14,quatorze:14,quinze:15,dezesseis:16,dezessete:17};
+const idadeMenor=t=>{t=(t||'').toLowerCase();const a=t.match(/(\d+)\s*anos?/);if(a)return+a[1]<18;
+  if(/rec[eé]m|beb[eê]|meses|crian[çc]a|inf[aâ]n|adolesc|ensino m[eé]dio|colegial/.test(t))return true;
+  const m=t.match(/(\d+)/);if(m)return+m[1]<18;const p=t.match(/([\p{L}]+)\s+anos/u);return!!p&&p[1]in NUMX&&!/(vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|cento)\s+e\s/.test(t)};
+const menor=c=>{const i=c?.est?.protagonista?.idade_atual;if(i)return idadeMenor(i);const p=c?.setup?.match(/^Protagonista:(.*)$/m)?.[1]||'';
+  if(/\banos?\b/i.test(p))return idadeMenor((p.match(/(?:\p{L}+\s+e\s+)?[\p{L}\d]+\s+anos?/iu)||[p])[0]);
+  const n=p.match(/(?:^|[,(\s])(\d{1,3})(?=\s*(?:[,.;)]|$))/);return n?+n[1]<18:/rec[eé]m.nascid|beb[eê]|crian[çc]a|menin[oa]|adolesc|ensino m[eé]dio|colegial/i.test(p)};
+/* cena íntima sem corte: só entre adultos, fora de história escolar, sem menor por perto e com pedido claro do jogador */
+const cenaIntima=(c,us)=>{if(menor(c)||/ensino m[eé]dio|colegial|col[eé]gio|escolar/i.test(c.setup))return false;
+  const rec=c.msgs.filter(narr).slice(-6).map(m=>m.t).join(' ');if((c.est?.npcs||[]).some(n=>idadeMenor(n.idade)&&rec.includes(n.nome.split(' ')[0])))return false;
+  return /\+18|\btransa(r|mos|ndo|m)?\b|\bsexo\b|cena (de sexo|expl[ií]cita)/i.test(us)||/sem cort|n[aã]o cort|expl[ií]cit|sem pular|com detalhe/i.test(us)&&/beij|\bcama\b|\bnu[as]?\b|tir\w* (a|minha|sua) roupa|[ií]ntim|carinho|abra[çc]/i.test(rec)};
 const IMGB=`You create anime illustration prompts for a story. Rules:
 - APPEARANCE PRIORITY: 1) lines marked LOCKED BY PLAYER and what the PLAYER REQUEST says, 2) WHAT THE STORY SAYS ABOUT THE CHARACTER (copy every physical detail literally: hair color, length and hairstyle, eyes, height, build, age, scars, glasses, accessories, clothes; translate to English, never change or drop one), 3) FIXED VISUAL SHEETS for anything the text does not say; if a sheet contradicts the story text, the text wins; a sheet may come from when the character was younger: keep hair color, eyes and marks, but draw the age, height and body they have NOW, 4) invent only what is still missing, in a simple and ordinary way.
 - SCARS, MOLES, TATTOOS: write the exact spot in plain words, e.g. "a thin vertical scar crossing her left eyebrow (eyebrow slit), not on the forehead".
@@ -263,8 +277,16 @@ const IMGP=()=>IMGB;
 
 /* ---------- banco local (IndexedDB) ---------- */
 const DB=new Promise(r=>{const q=indexedDB.open('rpg',1);q.onupgradeneeded=()=>q.result.createObjectStore('c',{keyPath:'id'});q.onsuccess=()=>r(q.result)});
-const tx=async(m,f)=>{const d=await DB;return new Promise((ok,er)=>{const q=f(d.transaction('c',m).objectStore('c'));q.onsuccess=()=>ok(q.result);q.onerror=()=>er(q.error)})};
-const dbAll=()=>tx('readonly',s=>s.getAll()),dbPut=c=>tx('readwrite',s=>s.put(c)),dbDel=id=>tx('readwrite',s=>s.delete(id));
+const tx=async(m,f)=>{const d=await DB;return new Promise((ok,er)=>{const t=d.transaction('c',m),q=f(t.objectStore('c'));t.oncomplete=()=>ok(q.result);t.onabort=t.onerror=()=>er(t.error||q.error)})};
+/* VIVA: a campanha aberta é sempre o mesmo objeto, mesmo saindo e voltando no meio de uma resposta (senão uma cópia velha apagava a nova) */
+const VIVA=new Map(),MORTAS=new Set();
+const dbAll=()=>tx('readonly',s=>s.getAll()).then(a=>a.map(c=>VIVA.get(c.id)||c)),
+  dbPut=c=>MORTAS.has(c.id)?Promise.resolve():tx('readwrite',s=>s.put(c)).catch(e=>{alert('Não consegui salvar a campanha: '+(e?.name==='QuotaExceededError'?'a memória do aparelho está cheia. Baixe um backup e apague imagens antigas.':(e?.message||'erro do navegador')))}),
+  dbDel=id=>{MORTAS.add(id);VIVA.delete(id);return tx('readwrite',s=>s.delete(id))},
+  dbImp=c=>{MORTAS.delete(c.id);VIVA.delete(c.id);return dbPut(c)};
+/* tirou mensagem do fim ou do meio: memória e fichas acompanham a nova posição */
+const encurta=(c,i)=>['memUpTo','estUpTo','resUpTo'].forEach(k=>c[k]=Math.min(c[k]||0,i)),
+  tira=(c,m)=>{const i=c.msgs.indexOf(m);if(i<0)return;c.msgs.splice(i,1);['memUpTo','estUpTo','resUpTo'].forEach(k=>{if((c[k]||0)>i)c[k]--})};
 const save=()=>{C.upd=Date.now();return dbPut(C)};
 navigator.storage?.persist?.();
 
@@ -272,17 +294,19 @@ navigator.storage?.persist?.();
 const clean=t=>t.replace(/<think>[\s\S]*?(<\/think>|$)/g,'').trim();
 const D=JSON.parse(localStorage.diag||'[]');
 function reg(e){D.push({mod:LAST,...e,em:Date.now()});while(D.length>100)D.shift();localStorage.diag=JSON.stringify(D)}
+let LASTI=null;
 async function llm(msgs,o={}){
   const t0=performance.now(),tipo=o.tipo||'resposta',ctxC=JSON.stringify(msgs).length;let ttft=0;o={...o,tipo};
   /* tudo chega em partes: memória e fichas são longas e estouravam o tempo quando vinham de uma vez só */
   const tok=t=>{ttft||(ttft=performance.now()-t0);o.onTok?.(t)};
   try{let out='',max=o.max;
     for(let n=0;;n++){let e1;
-      try{out=await llm0(msgs,{...o,max,onTok:tok})}catch(e){if(!e.passa||n>=2)throw e;e1=e}
+      try{out=await llm0(msgs,{...o,max,onTok:tok,leve:n})}catch(e){if(!e.passa||n>=2)throw e;e1=e}
       if(!e1&&out.trim())break;
       if(n>=2)throw new Error('a IA respondeu vazio 3 vezes.');
       reg({tipo:tipo+' (tentando de novo)',erro:e1?e1.message.slice(0,120):'resposta vazia',ms:performance.now()-t0});
       if(!e1)max=Math.max(3000,(max||+S.tok)*2);
+      if(LASTI!==null&&S.slots.filter(x=>x.on&&x.key&&x.model).length>1)COOL[LASTI]=Date.now()+20000;
       const s0=$('#st').textContent;if(tipo==='resposta')st('A IA falhou, tentando de novo sozinho ('+(n+2)+' de 3)...');
       await new Promise(z=>setTimeout(z,e1?3000:500));if(tipo==='resposta')st(s0)}
     const ms=performance.now()-t0;reg({tipo,ms,ttft:ttft||ms,chars:out.length,ctx:ctxC});return out}
@@ -291,10 +315,12 @@ async function llm(msgs,o={}){
 /* limite por minuto: quanto tempo esperar (segundos) */
 const espera=t=>{if(!/ 429|rate.?limit/i.test(t)||/per.day|TPD|RPD|daily/i.test(t))return 0;const m=t.match(/try again in (?:(\d+)m)?([\d.]+)s/i);return m?(+m[1]||0)*60+ +m[2]:/per.min|TPM|RPM/i.test(t)?20:/upstream|temporar|provider returned|overload|retry/i.test(t)?8:0};
 const amigavel=t=>/ 429|rate.?limit/i.test(t)?(/per.day|TPD|RPD|daily/i.test(t)?'a cota grátis de HOJE desse modelo acabou.'+(/VOLTA:(\d+)/.test(t)?' Ela volta às '+new Date(+t.match(/VOLTA:(\d+)/)[1]).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.':'')+' Para continuar agora, cadastre outro modelo ou provedor no Perfil 2 em Configurações da IA.':'a IA grátis está lotada agora. Espere um minuto e toque em Tentar de novo.')
-  :/ 40[13]/.test(t)?'chave da IA recusada. Confira a chave em Configurações da IA.':/ 402|credit|saldo/i.test(t)?'sem crédito nesse provedor.':t.slice(0,160);
+  :/ 40[13]/.test(t)?'chave da IA recusada. Confira a chave em Configurações da IA.':/ 402|credit|saldo/i.test(t)?'sem crédito nesse provedor.':/ 404/.test(t)&&!/provider returned/i.test(t)?'o provedor não encontrou esse modelo. Confira o nome do modelo em Configurações da IA.':/ 404| 5\d\d|provider returned/i.test(t)?'o servidor dessa IA está fora do ar agora. Não é o app nem a sua chave: espere um pouco e toque em Tentar de novo, ou cadastre outra IA no Perfil 2 em Configurações da IA.':t.slice(0,160);
 /* modelos que "pensam" escondido gastam o limite e devolvem vazio: pede pensamento curto */
 const raciocina=sl=>/gpt-oss|deepseek-r1|qwen3|nemotron|thinking|reason/i.test(sl.model);
-const pensar=(sl,tipo)=>{const ef=tipo==='resposta'?'medium':'low';return /gpt-oss/i.test(sl.model)?(sl.prov==='openrouter'?{reasoning:{effort:ef,exclude:true}}:{reasoning_effort:ef})
+/* pensou tanto que voltou vazio: a 2ª tentativa vai com pensamento limitado e a 3ª sem pensar (sem pensar ela escreve bem pior, então é só o último recurso) */
+const pensaDemais=sl=>D.slice(-60).filter(d=>d.erro==='resposta vazia'&&(d.mod||'').includes('('+sl.model+')')).length>=2;
+const pensar=(sl,tipo)=>{if(/nemotron/i.test(sl.model)&&sl.prov==='openrouter'){if(tipo==='sem')return{reasoning:{enabled:false}};if(tipo==='leve'||!/ultra/i.test(sl.model)||pensaDemais(sl))return{reasoning:{max_tokens:1000,exclude:true}}}const ef=tipo==='resposta'?'medium':'low';return /gpt-oss/i.test(sl.model)?(sl.prov==='openrouter'?{reasoning:{effort:ef,exclude:true}}:{reasoning_effort:ef})
   :/nemotron/i.test(sl.model)&&sl.prov==='openrouter'?{reasoning:{effort:ef,exclude:true}}
   :/qwen3/i.test(sl.model)&&sl.prov==='groq'?{reasoning_effort:tipo==='resposta'?'default':'none'}:{}};
 const falhaIA=x=>{const t=' '+(x.code||'')+' '+(x.message||'erro');return Object.assign(new Error(amigavel(t)),{passa:!/per.day|TPD|RPD|daily/i.test(t)})};
@@ -308,11 +334,11 @@ async function llm0(msgs,o={}){
     try{r=await fetch(sl.url.replace(/\/$/,'')+'/chat/completions',{method:'POST',
       headers:{'Content-Type':'application/json',Authorization:'Bearer '+sl.key},
       signal:ac.signal,
-      body:JSON.stringify({model:sl.model,messages:msgs,max_tokens:(o.max||+S.tok)+(raciocina(sl)?(o.tipo==='resposta'?2500:1500):0),temperature:+S.temp,stream:!!o.onTok,...(o.semP?{}:pensar(sl,o.tipo))})})}
+      body:JSON.stringify({model:sl.model,messages:msgs,max_tokens:(o.max||+S.tok)+(raciocina(sl)?(o.tipo==='resposta'?2500:1500):0),temperature:+S.temp,stream:!!o.onTok,...(o.semP?{}:pensar(sl,o.leve>1?'sem':o.leve?'leve':o.tipo))})})}
     catch(e){clearTimeout(to);err=new Error('perfil '+(i+1)+(e.name==='AbortError'?': a IA demorou demais':': sem conexão'));passa=true;r=null;continue}
-    if(r.ok){if(COOL[i]){delete COOL[i];localStorage.cool=JSON.stringify(COOL)}LAST='perfil '+(i+1)+' ('+sl.model+')';break}
+    if(r.ok){if(COOL[i]){delete COOL[i];localStorage.cool=JSON.stringify(COOL)}LAST='perfil '+(i+1)+' ('+sl.model+')';LASTI=i;break}
     const bruto=await r.text(),volta=/per.day|daily/i.test(bruto)&&+(bruto.match(/RateLimit-Reset"?\s*:\s*"?(\d{13})/i)?.[1]||0),t=bruto.slice(0,300)+(volta?' VOLTA:'+volta:'');err=new Error('perfil '+(i+1)+' '+r.status+': '+t);
-    clearTimeout(to);if(r.status>=500||r.status===408)passa=true;
+    clearTimeout(to);if(r.status>=500||r.status===408||r.status===404&&/provider returned/i.test(t))passa=true;
     if(r.status===400&&/reason/i.test(t)&&!o.semP)return llm0(msgs,{...o,semP:true});
     if(r.status===429||r.status===402||/quota|rate.?limit|credit/i.test(t)){
       COOL[i]=volta||Date.now()+1000*(+r.headers.get('retry-after')||(/per.day|TPD|RPD|daily/i.test(t)||r.status===402?600:45));localStorage.cool=JSON.stringify(COOL);
@@ -334,6 +360,7 @@ async function llm0(msgs,o={}){
       const c=j.choices?.[0];if(c?.finish_reason)fim=c.finish_reason;const t=c?.delta?.content;if(t){out+=t;o.onTok(clean(out))}}}}
   catch(e){throw e.passa!==undefined?e:Object.assign(new Error(e.name==='AbortError'?'a IA parou de responder no meio':'a conexão caiu no meio da resposta'),{passa:true})}
   finally{clearTimeout(to)}
+  if(fim==='length'&&/^(fichas|memória)/.test(o.tipo))return'';
   if(fim==='length'&&o.tipo==='resposta'){const c=clean(out),k=Math.max(...['.','!','?','"'].map(x=>c.lastIndexOf(x)));return k>200?c.slice(0,k+1):''}
   return clean(out);
 }
@@ -367,8 +394,12 @@ Aceite a correção e reescreva a resposta inteira já certa: mude tudo o que a 
 ${PEDAPR}
 TEXTO:
 (a resposta reescrita)]`});
-    const o=await llm(h,{tipo:'resposta'}),novo=arrumar((o.match(/TEXTO:\**\s*([\s\S]+)/i)?.[1]||'').replace(/^<<<|>>>$/g,''),camp),reg=guardar(o);
-    if(novo){camp.msgs[i].t=novo;camp.memUpTo=Math.min(camp.memUpTo,i);camp.estUpTo=Math.min(camp.estUpTo||0,i)}
+    /* a IA às vezes ignora o formato: aproveita a reescrita mesmo assim; se vier só a regra, pede a cena de novo já com a correção */
+    const tirar=o=>{const x=(o.match(/TEXTO:\**\s*([\s\S]+)/i)?.[1]??o.replace(/^[^\n]*(ESCOPO|REGRA)\**:[^\n]*$/gim,'')).replace(/<<<|>>>/g,'').replace(/^\s*\(a resposta reescrita\)\s*/i,'').trim();return x.length>40?arrumar(x,{...camp,msgs:camp.msgs.slice(0,i)}):''};
+    const o=await llm(h,{tipo:'resposta'});let novo=tirar(o),reg=guardar(o);
+    if(!reg&&!/ESCOPO:\s*\**\s*agora/i.test(o)&&q.length>8&&!aprTodas().includes(q.slice(0,240))){reg=q.slice(0,240);camp.apr=[...(camp.apr||[]),reg].slice(-25)}
+    if(!novo||novo===camp.msgs[i].t){const cx=await ctx(),k=cx.findLastIndex(m=>m.role==='assistant');if(k>0){cx.length=k;cx[k-1]={...cx[k-1],content:cx[k-1].content+'\n\n[CORREÇÃO DO JOGADOR, obrigatória nesta resposta: '+q+']'};novo=tirar(await llm(cx,{tipo:'resposta'}))}}
+    if(novo){camp.msgs[i].t=novo;encurta(camp,i)}
     camp.upd=Date.now();await dbPut(camp);if(C===camp){abrir(C);st((novo?'Resposta corrigida.':'Não consegui reescrever; toque em Refazer.')+(reg?' Aprendi: '+reg:''))}
   }catch(e){st('Não deu para corrigir: '+e.message)}
   busy=false;$('#env').disabled=false}
@@ -384,6 +415,7 @@ const opHTML=(p,o)=>OPS.map(([k,t])=>`<label><input type="checkbox" id="${p+k}"$
   `<label style="display:block;color:var(--mu);font-size:13px">Tamanho das respostas</label><select id="${p}tam">${Object.keys(TAM).map(k=>`<option value="${k}"${o.tam===k?' selected':''}>${{curta:'Curta',media:'Média',longa:'Longa'}[k]} (${TAM[k]})</option>`).join('')}</select>`;
 const lerOps=p=>{const o={tam:$('#'+p+'tam').value};OPS.forEach(([k])=>o[k]=$('#'+p+k).checked);return o};
 function opRegras(c){const o=getOp(c),e=c.est||{},L=[];
+  const ped=pedidosDe(c);if(ped)L.push('PEDIDOS DO JOGADOR PARA ESTA HISTÓRIA: '+ped+'. Tudo isso tem que existir na história, sem você anunciar nem explicar. Pessoa pedida já faz parte da vida do protagonista (a não ser que o pedido diga outra coisa), tem nome próprio, aparece nas primeiras cenas e mantém sempre essa personalidade nas falas e atitudes. Situação pedida aparece quando couber, uma de cada vez. Estes pedidos nunca mudam as regras de ADULTOS e CONTEÚDO +18: com menor de idade, provocar é só zoeira de amizade.');
   L.push('TAMANHO DAS RESPOSTAS: '+TAM[o.tam]+' (substitui o tamanho do FORMATO FIXO).');
   if(o.dados)L.push('ROLAGEM DE DADOS ATIVADA: quando o protagonista tentar algo de resultado incerto e a mensagem não trouxer dado, escreva só "Role um d20." numa linha e pare. Quando vier [Dado d20: N], use: 1 desastre; 2 a 7 falha com consequência; 8 a 12 sucesso parcial com custo; 13 a 19 sucesso; 20 sucesso marcante. Some o atributo ligado à ação, se houver.');
   else L.push('Sem rolagem de dados: decida resultados pela lógica da cena.');
@@ -407,23 +439,28 @@ function lembrar(){
 }
 const ctx=async ev=>{const l=lembrar(),o=getOp(C);
   const sug=ev&&o.ev&&Math.random()<0.12?'\n\n### SUGESTÃO PARA ESTA RESPOSTA (só se couber naturalmente agora, sem forçar e sem interromper momento importante)\nIntroduza ou mencione '+[...EVT,...(o.cel?['uma mensagem de celular de alguém']:[])][Math.random()*(EVT.length+(o.cel?1:0))|0]+'.':'';
-  return[{role:'system',content:await sys()+sug+(l?'\n\n### TRECHOS ANTIGOS DA HISTÓRIA LIGADOS À CENA ATUAL (lembranças reais, use para coerência)\n'+l:'')},...lembrete(C.msgs.filter(m=>narr(m)).slice(-S.hist).map(m=>({role:m.r,content:m.r==='assistant'?limpar(m.t):pens(m.t)})))]};
+  return[{role:'system',content:await sys()+sug+(l?'\n\n### TRECHOS ANTIGOS DA HISTÓRIA LIGADOS À CENA ATUAL (lembranças reais, use para coerência)\n'+l:'')},...lembrete(C.msgs.filter(m=>narr(m)).slice(-Math.max(S.hist,Math.min(S.hist+30,C.msgs.filter((m,i)=>i>=C.memUpTo&&narr(m)).length))).map(m=>({role:m.r,content:m.r==='assistant'?limpar(m.t):m.hide&&/^\[Comece a campanha/.test(m.t)&&C.msgs.some(x=>x.r==='assistant')?'[A abertura já foi feita, não repita título, sinopse nem apresentação.]':pens(m.t)})))]};
 /* parênteses do jogador que não falam com o narrador = pensamento: chega marcado para a IA, e nenhum NPC escuta */
-const pens=t=>t.replace(/\(([^()]{2,})\)/g,(x,p)=>/^\s*(chat|ia|narrador)\b/i.test(p)?x:'(PENSAMENTO, ninguém ouve: '+p.trim()+')');
+const pens=t=>t.replace(/\(([^()]{2,})\)/g,(x,p)=>/^\s*(chat|ia|narrador)\b/i.test(p)?x:'(FORA DA FALA, pensamento do protagonista ou direção do jogador para a cena; nenhum NPC ouve: '+p.trim()+')');
 /* lembrete curto colado na última mensagem do jogador: modelos menores obedecem mais ao que vem por último */
+/* vícios: palavra ou expressão que voltou em 3 das últimas 6 respostas entra na lista do que não usar */
+function vicios(c){const ms=c.msgs.filter(m=>m.r==='assistant').slice(-6);if(ms.length<3)return[];const cont={},nomes=new Set((ms.map(m=>m.t).join('\n').match(/^[^\n:]{2,30}(?=:\s)/gmu)||[]).concat(nomeProt(c)).join(' ').toLowerCase().split(/\s+/));
+  ms.forEach(m=>{const v=new Set();limpar(m.t).split('\n').filter(l=>!/\b\d{1,2}(h|:)\d{0,2}\W*$/.test(l)).forEach(l=>l.replace(/^[^\n:]{2,30}:\s/u,'').split(/[.!?…,;]+/).forEach(f=>{const w=(f.toLowerCase().match(/[\p{L}'-]+/gu)||[]).filter(x=>!nomes.has(x));
+    if(w.length===1&&w[0].length>6)v.add(w[0]);for(let i=0;i+3<=w.length;i++)if(w.slice(i,i+3).join('').length>9)v.add(w.slice(i,i+3).join(' '))}));v.forEach(x=>cont[x]=(cont[x]||0)+1)});
+  return Object.entries(cont).filter(x=>x[1]>=3).sort((a,b)=>b[1]-a[1]).map(x=>x[0]).reduce((l,x)=>{const w=x.split(' ');return w.length>1&&l.some(y=>y.includes(w[0]+' '+w[1])||y.includes(w[1]+' '+w[2]))?l:[...l,x]},[]).slice(0,8)}
 function lembrete(h){const i=h.findLastIndex(m=>m.role==='user');if(i<0)return h;const p=C.est?.protagonista||{};
   const quem=p.idade_atual||p.condicao?'O protagonista AGORA: '+[p.idade_atual,p.condicao].filter(Boolean).join('; ')+'. Todos tratam ele exatamente assim (ex: com bebê se fala como bebê, ninguém espera resposta dele). ':'Trate o protagonista conforme a idade e a condição atuais dele. ';
   const ap=aprTodas().slice(-10),q=$('#quando').textContent,nome=(C.setup.match(/^Protagonista:\s*([\p{L}'-]+)/mu)||[])[1];
-  const us=h.filter(m=>m.role==='user').slice(-2).map(m=>m.content).join(' '),inti=!menor(C)&&/sem cort|n[aã]o cort|expl[ií]cit|\+18|sem pular|com detalhe|transa|sexo/i.test(us);
+  const us=h.filter(m=>m.role==='user').slice(-2).map(m=>m.content).join(' '),inti=cenaIntima(C,us),vic=vicios(C),nr=C.msgs.filter(m=>m.r==='assistant').length,pedA=nr>0&&nr<9?pedidosDe(C):'';
   h[i]={...h[i],content:h[i].content+`\n\n[Lembrete do app para o narrador; não responda a isto. Confira cada item antes de enviar:
-${inti?'1. CENA ÍNTIMA ENTRE ADULTOS QUE O JOGADOR CONDUZIU: não corte, não pule e não resuma (nada de "a noite vira...", "horas depois"). Escreva só o próximo trecho da cena, de forma explícita e sensual, com o corpo, os toques e as falas do NPC, e pare quando a próxima ação for do jogador. O NPC mostra que quer e respeita o ritmo dele: nunca diga que não vai parar se ele pedir.':'1. CONVERSA: quase tudo é fala com assunto (contar algo, zoar, opinar, reclamar, puxar papo). Narração só para o que muda a cena: no máximo 4 frases curtas na resposta inteira. Não descreva mãos, olhar, ombros, respiração, pausas, talheres, cheiros, sons, vento ou comida, nem o que cada pessoa está fazendo. Falas diretas, sem metáfora nem frase de efeito (nada de comparar a vida com o mar, a maré ou o tempo).'}
+${inti?'1. CENA ÍNTIMA ENTRE ADULTOS QUE O JOGADOR CONDUZIU: não corte, não pule e não resuma (nada de "a noite vira...", "horas depois"). Escreva só o próximo trecho da cena, de forma explícita e sensual, com o corpo, os toques e as falas do NPC, e pare quando a próxima ação for do jogador. O NPC mostra que quer e respeita o ritmo dele: nunca diga que não vai parar se ele pedir.':'1. CONVERSA: cada fala fica numa linha só dela, sempre no formato "Nome: fala" (o nome próprio da pessoa ou, se ninguém sabe o nome, o que ela é, como "Garçom:"; nunca "Outro:"), nunca misturada na narração nem com "diz ela"; gesto vai em outra linha. Quase tudo é fala com assunto (contar algo, zoar, opinar, reclamar, puxar papo). Narração só para o que muda a cena: no máximo 4 frases curtas na resposta inteira. Se o jogador examinar, procurar, abrir ou entrar em algo, conte primeiro, em 2 ou 3 frases diretas, o que ele encontra de concreto (algo novo que faça a história andar), e só depois vem a fala. Não descreva mãos, olhar, ombros, respiração, pausas, talheres, cheiros, sons, vento ou comida, nem o que cada pessoa está fazendo. Falas diretas, sem metáfora nem frase de efeito (nada de comparar a vida com o mar, a maré ou o tempo).'}
 2. QUEM FALA: só quem está na conversa, 1 ou 2 NPCs. Os outros presentes só entram se tiverem algo engraçado ou importante a dizer.
 3. PARE NA VEZ DELE: quando um NPC perguntar ou propuser algo ao jogador, essa fala é a ÚLTIMA linha da resposta. Nada depois dela.
 4. TAMANHO: ${TAM[getOp(C).tam]}, no máximo.
 5. PROTAGONISTA: é "você"${nome?', e o nome dele é exatamente '+nome+' (nunca outro nome nem apelido que ninguém deu)':''}. ${quem}Nunca escreva fala, ação, gesto ou pensamento dele, nem diga que ele respirou, andou ou entrou.
-6. LÓGICA: antes de enviar, confira se cada fala bate com o que o NPC sabe e fez (quem nunca viu o protagonista não fala como se o conhecesse; quem estava trabalhando não estava em casa; o objeto que alguém disse que fez é o que aparece). Ação de cada um no que é dele (a chave, a casa e o problema de cada um). Se começou algo (campainha, ligação, barulho), mostre quem ou o que era antes de mudar de assunto. Parênteses são pensamento ou direção do jogador, NPCs não ouvem. Quem não está no lugar não sabe da cena nem manda mensagem sobre ela. Correção do jogador é fato: aceite sem desculpa. Ninguém conta segredo a quem acabou de conhecer. Ninguém cita como passado algo que não apareceu na conversa.
-7. TEXTO: frases que um brasileiro falaria de verdade, nada de expressão inventada. "kkk" e "haha" do jogador nunca aparecem na fala de NPC. Português do Brasil simples, frases completas, nenhuma palavra em inglês, sem asteriscos e sem travessão.
-8. HORA: ${q?'última marcada: '+q+'. ':''}Se mudou de lugar ou passou tempo, comece com a linha "Local, dia da semana, hora."; se passar tempo no meio da resposta (ex: "meia hora depois"), ponha uma nova linha dessas ali.${ap.length?'\n9. CORREÇÕES QUE O JOGADOR JÁ FEZ (nunca repita): '+ap.join(' | '):''}]`};return h}
+6. LÓGICA: antes de enviar, confira se cada fala bate com o que o NPC sabe e fez (quem nunca viu o protagonista não fala como se o conhecesse; quem estava trabalhando não estava em casa; o objeto que alguém disse que fez é o que aparece). Ação de cada um no que é dele (a chave, a casa e o problema de cada um). Se começou algo (campainha, ligação, barulho), mostre quem ou o que era antes de mudar de assunto. Parênteses são pensamento ou direção do jogador, NPCs não ouvem. Quem não está no lugar não sabe da cena nem manda mensagem sobre ela. Correção do jogador é fato: aceite sem desculpa. Ninguém conta segredo a quem acabou de conhecer, e a narração nunca diz que alguém esconde algo. Ninguém cita como passado algo que não apareceu na conversa.
+7. CENÁRIO: ${(C.setup.match(/^Cenário:(.*)$/m)?.[1]||'').trim().slice(0,160)}. Lugares, nomes de pessoas e costumes são daí (nome japonês só se a história for no Japão ou a pessoa for de lá). TEXTO: frases que um brasileiro falaria de verdade, nada de expressão inventada. "kkk" e "haha" do jogador nunca aparecem na fala de NPC. Português do Brasil simples, frases completas, nenhuma palavra em inglês, sem asteriscos e sem travessão.
+8. HORA: ${q?'última marcada: '+q+' (o dia da semana continua esse, a não ser que o tempo tenha pulado para outro dia). ':''}Se mudou de lugar ou passou tempo, comece com a linha "Local, dia da semana, hora."; se passar tempo no meio da resposta (ex: "meia hora depois"), ponha uma nova linha dessas ali.${ap.length?'\n9. CORREÇÕES QUE O JOGADOR JÁ FEZ (nunca repita): '+ap.join(' | '):''}${vic.length?'\n10. JÁ CANSOU, não use nesta resposta: '+vic.map(x=>'"'+x+'"').join(', ')+'. Mude também o jeito de começar as falas.':''}${pedA?'\n11. O JOGADOR PEDIU: '+pedA.slice(0,400)+'. Confira quem ou o que disso ainda não apareceu na história e, se couber na cena, faça aparecer agora com nome próprio e a personalidade pedida.':''}]`};return h}
 
 /* ---------- interface ---------- */
 const esc=t=>String(t??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
@@ -437,7 +474,7 @@ const fmt=t=>esc(limpar(t)).replace(/^Mensagem de ([^\n:]{1,30}):\s*(.*)$/gm,'<s
 const st=t=>$('#st').textContent=t||'';
 function show(id){['home','novaTela','play'].forEach(x=>$('#'+x).hidden=x!==id);$('#bk').hidden=id==='home';if(id!=='play')$('#quando').textContent='';$('#mPlay').hidden=id!=='play';
   $('#ttl').textContent=id==='play'?C.title:id==='novaTela'?'Nova campanha':'RPG Anime';if(id==='home')lista();
-  if(id!=='play')tema('padrao');if(id==='novaTela')$('#nOps').innerHTML=opHTML('n',getOp())}
+  if(id!=='play')tema('padrao');if(id==='novaTela'){$('#nOps').innerHTML=opHTML('n',getOp());ideias()}}
 async function lista(){
   if(/:\/\/|^sk-|^gsk_/.test($('#busca').value))$('#busca').value='';
   const todas=await dbAll(),q=$('#busca').value.trim().toLowerCase(),ord=$('#ordem').value;
@@ -467,18 +504,18 @@ $('#busca').oninput=()=>lista();$('#ordem').onchange=()=>lista();
 function bolha(m){const d=document.createElement('div');d.className='m '+m.r;
   if(m.r==='img'){d.innerHTML=`<img loading="lazy" src="${m.t}" alt="imagem da cena">${m.ficha?infoCard(m.ficha):''}<div class="ib"><button class="alt" type="button">Usar como foto de perfil</button>${m.ficha?'<button class="alt" type="button">Refazer ficha</button>':''}<button class="alt" type="button">Apagar imagem</button></div>${m.ficha||!m.p?'':`<details><summary><small>Ver descrição usada</small></summary><small>${esc(m.p)}</small></details>`}`;
     const bs=d.querySelectorAll('.ib button');bs[0].onclick=()=>fotoPerfil(m.t);
-    bs[bs.length-1].onclick=async()=>{if(!confirm('Apagar esta imagem?'))return;C.msgs.splice(C.msgs.indexOf(m),1);if(m.ficha&&C.folhas)delete C.folhas[m.ficha];await save();abrir(C)};
-    if(m.ficha)bs[1].onclick=async()=>{C.msgs.splice(C.msgs.indexOf(m),1);delete C.folhas[m.ficha];if(C.vis&&!C.visM?.[m.ficha])delete C.vis[m.ficha];if(C.av)delete C.av[m.ficha];await save();abrir(C);folha(m.ficha)}}
+    bs[bs.length-1].onclick=async()=>{if(!confirm('Apagar esta imagem?'))return;tira(C,m);if(m.ficha&&C.folhas)delete C.folhas[m.ficha];await save();abrir(C)};
+    if(m.ficha)bs[1].onclick=async()=>{tira(C,m);delete C.folhas[m.ficha];if(C.vis&&!C.visM?.[m.ficha])delete C.vis[m.ficha];if(C.av)delete C.av[m.ficha];await save();abrir(C);folha(m.ficha)}}
   else d.innerHTML=fmt(m.t);
   if(m.r==='user'){d.title='Toque para editar';d.onclick=()=>editar(m)}
   if(m.hide)d.hidden=true;$('#log').append(d);return d}
-function abrir(c){const longe=Date.now()-c.upd>6*3600e3;C=c;$('#log').innerHTML='';C.msgs.forEach(bolha);show('play');quando();rolar();if(!busy&&C.msgs.filter(narr).at(-1)?.r==='user')semResposta('Sua última mensagem ficou sem resposta.');
+function abrir(c){const longe=Date.now()-c.upd>6*3600e3;C=VIVA.get(c.id)||c;VIVA.set(C.id,C);$('#log').innerHTML='';C.msgs.forEach(bolha);if(busy&&GER?.camp===C)$('#log').append(GER.el);show('play');quando();rolar();if(!busy&&C.msgs.filter(narr).at(-1)?.r==='user')semResposta('Sua última mensagem ficou sem resposta.');
   $('#aDado').hidden=!getOp(C).dados;
   if(longe&&C.msgs.filter(m=>m.r==='assistant').length>3&&C.msgs.at(-1).r!=='note')anteriormente()}
 /* data e hora da história: pega a última marcação tipo "Minatowari, terça-feira, 07h58." */
 function quando(){let q='',pos=-1;
   for(let i=C.msgs.length-1;i>=0&&!q;i--){const m=C.msgs[i];if(m.r!=='assistant')continue;
-    const x=[...m.t.matchAll(/^[^\n:]{0,60}\b\d{1,2}(h\d{2}|:\d{2})\b[^\n]{0,12}$/gm)].at(-1);if(x){q=x[0].replace(/[.\s]+$/,'');pos=i}}
+    const x=[...m.t.matchAll(/^(?:[^\n:]{0,60}\b\d{1,2}(?:h\d{2}|:\d{2})\b[^\n]{0,12}|[^\n:]{0,40}(?:segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado|domingo)[^\n:]{0,12}\b\d{1,2}h\.?)$/gim)].at(-1);if(x){q=x[0].replace(/[.\s]+$/,'');pos=i}}
   if(C.est?.quando&&(C.estUpTo||0)>pos+1)q=C.est.quando;
   $('#quando').textContent=q;tema()}
 async function fotoPerfil(src){
@@ -494,49 +531,93 @@ function galeria(){const ims=C.msgs.filter(m=>m.r==='img');$('#galGrid').innerHT
 function editar(m){if(busy)return st('Espere a resposta terminar para editar.');
   const i=C.msgs.indexOf(m),depois=C.msgs.slice(i+1).filter(x=>!x.hide).length;
   texto('Editar sua mensagem'+(depois?' (as '+depois+' mensagens depois dela serão apagadas e refeitas)':''),m.t,v=>{v=v.trim();if(!v)return;
-    m.t=v;C.msgs.length=i+1;C.memUpTo=Math.min(C.memUpTo,i);if(PEDIMG.test(v))m.cmd=true;else delete m.cmd;
+    m.t=v;C.msgs.length=i+1;encurta(C,i);if(PEDIMG.test(v))m.cmd=true;else delete m.cmd;
     setTimeout(()=>{abrir(C);m.cmd?imagem(v):turno()},50)})}
 const rolar=()=>$('#log').scrollTop=1e9;
 
 /* limpa marcações fora da história e corrige nomes de NPC escritos errado (ex: Alarco -> Alaric) */
 function lev(a,b){const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
-const INGLES={whatever:'sei lá',enough:'bastante',anyway:'enfim',actually:'na verdade',maybe:'talvez',sorry:'desculpa',really:'sério',just:'só',but:'mas',because:'porque',grinning:'sorrindo',iou:'fiado',thud:'baque',smiling:'sorrindo'};
-function arrumar(t,camp){t=limpar(t).replace(/(?<!\p{L})(whatever|enough|anyway|actually|maybe|sorry|really|just|but|because|grinning|IOU|thud|smiling)(?!\p{L})/giu,x=>{const p=INGLES[x.toLowerCase()];return /^\p{Lu}/u.test(x)?p[0].toUpperCase()+p.slice(1):p});
+const INGLES={whatever:'sei lá',enough:'bastante',anyway:'enfim',actually:'na verdade',maybe:'talvez',sorry:'desculpa',really:'sério',just:'só',but:'mas',because:'porque',grinning:'sorrindo',iou:'fiado',thud:'baque',smiling:'sorrindo',disappeared:'desapareceu',away:'para longe',grumpy:'rabugento',suddenly:'de repente',slowly:'devagar'};
+const soltaGesto=t=>t.replace(/^\**(\p{Lu}[\p{L}' -]{1,28}?)\**:\**[ \t]*(?:\*([^*\n]{3,160})\*|\(([^()\n]{3,160})\))[ \t]*(\S[^\n]*)$/gmu,(x,n,a,b,f)=>{const g=(a||b).trim().replace(/[.\s]+$/,'');return/^mensagem de/i.test(n)||!/^\p{Ll}/u.test(g)||!/[\p{L}]/u.test(f)?x:n+' '+g+'.\n\n'+n+': '+f});
+function arrumar(t,camp){t=limpar(soltaGesto(t)).replace(/^[ \t]*(sinopse(?: segura)?|primeira cena|cena|local|resposta)[ \t]*(\([^)\n]*\))?[ \t]*:[ \t]*\n?/gim,'').replace(/(?<!\p{L})(whatever|enough|anyway|actually|maybe|sorry|really|just|but|because|grinning|IOU|thud|smiling|disappeared|away|grumpy|suddenly|slowly)(?!\p{L})/giu,x=>{const p=INGLES[x.toLowerCase()];return /^\p{Lu}\p{Ll}/u.test(x)?p[0].toUpperCase()+p.slice(1):p});
+  if(camp.msgs.some(m=>m.r==='assistant'))t=t.replace(/^[ \t]*RPG[ \t]*[—–-][^\n]*\n*/gm,'');
+  /* bastidor vazando: linha inteira entre colchetes e frase que fala de "protagonista" ou "jogador" */
+  {const x=t.replace(/^[ \t]*\[[^\]\n]*\][ \t]*$/gm,'').split('\n').map(l=>/^[^\n:]{2,40}:\s/.test(l)?l:l.split(/(?<=[.!?])\s+/).filter(f=>!/(?<!\p{L})(protagonista|jogador)(?!\p{L})|^não narro/iu.test(f)).join(' ')).join('\n').trim();if(x.length>20)t=x}
+  /* falas grudadas no mesmo parágrafo: uma por linha */
+  {const ns=new Set();(camp.msgs.filter(m=>m.r==='assistant').slice(-10).map(m=>m.t).join('\n')+'\n'+t).replace(/^(\p{Lu}[\p{L}' -]{1,28}):\s/gmu,(x,n)=>{ns.add(n)});ns.forEach(n=>{t=t.replace(new RegExp('([.!?…"”])[ \\t]+('+n+'):[ \\t]','gu'),'$1\n\n$2: ')})}
+  {const n=nomeProt(camp);if(n)t=t.split('\n').map(l=>/^[^\n:]{2,40}:\s/.test(l)?l:l.replace(new RegExp('(você), '+n+'(,|(?=[.!?]))','gu'),'$1')).join('\n')}
+  /* "Você: ..." é vez do jogador, sai; local e hora no fim da resposta vai para o começo */
+  {const x=t.replace(/^\**(Você|Jogador|Protagonista)\**:[^\n]*\n*/gmu,'').trim();if(x.length>40)t=x}
+  t=t.trim().replace(/^([\s\S]{40,}?)\n+([^\n:"]{3,60},[^\n:"]*\b\d{1,2}h\d{0,2}\.?)$/,(x,a,b)=>/^[^\n:]{0,60}\b\d{1,2}h\d{0,2}\.?$/.test(a.split('\n')[0])?a:b+'\n\n'+a);
+  t=t.split('\n').map(l=>/^Mensagem de/.test(l)?l:l.replace(/(?<!\p{L})hj(?!\p{L})/gu,'hoje').replace(/(?<!\p{L})vc(?!\p{L})/gu,'você')).join('\n');
+  /* mesma linha de local e hora da última resposta: não repete */
+  const marca=x=>(x.match(/^[^\n:]{0,60}\b\d{1,2}(?:h\d{0,2}|:\d{2})\b[^\n]{0,12}$/gm)||[]).at(-1)?.replace(/[.\s]+$/,''),um=camp.msgs.filter(m=>m.r==='assistant').map(m=>marca(m.t)).filter(Boolean).at(-1),l1=t.trim().split('\n')[0].replace(/[.\s]+$/,'');if(um&&l1===um)t=t.trim().split('\n').slice(1).join('\n').trim()||t;
+  /* nome de quem fala: sem "(continua)" e sem MAIÚSCULAS */
+  t=t.replace(/^([^\n:()]{2,40}?)[ \t]*\((continua|continuando|cont\.?)[^)\n]*\):/gim,'$1:').replace(/^(\p{Lu}[\p{Lu} .'-]{2,30}):(?=\s)/gmu,(x,n)=>n.toLowerCase().replace(/(?<!\p{L})\p{L}/gu,l=>l.toUpperCase())+':');
+  /* risada escrita não entra em fala de NPC */
+  t=t.replace(/([.!?…])?[ \t]*,?[ \t]*(?<!\p{L})(k{3,}|(ha){2,}h?|(he){2,}|rsrs(rs)*)(?!\p{L})[.!]*/giu,(x,p)=>p||'.').replace(/^([^\n:]{2,40}:)[ \t]*[.,][.,\s]*(\p{L})?/gmu,(x,n,l)=>n+' '+(l||'').toUpperCase());
+  /* título só na abertura; e nada de comentar o comando de pular tempo */
+  t=t.replace(/(?<!\p{L})você pulou (o tempo|no tempo)( e| até)? (agora )?/giu,'Agora você ');
   const ps=t.split(/\n\n+/);while(ps.length>3&&!/^[^\n:]{2,40}:\s/.test(ps.at(-1))&&/cheiro|\bsom\b|barulho|\bvento\b|\bmar\b|\bluz\b|sil[êe]ncio|\bveia\b/i.test(ps.at(-1))&&!/celular|mensagem|porta|algu[ée]m|campainha/i.test(ps.at(-1)))ps.pop();
+  /* última linha narrando ação do protagonista ("Você sorri, guardando o celular."): fora, a vez é do jogador */
+  while(ps.length>1&&/^Você (sorri|ri|guarda|respira|suspira|pensa|decide|responde|diz|concorda|acena|assente|levanta|caminha|anda|entra|sai|pega|fecha|abre|coloca|balança|engole|ajeita|puxa|vira|segue|se (levanta|senta|vira|aproxima|afasta|inclina))(?!\p{L})/u.test(ps.at(-1)))ps.pop();
   /* depois de pergunta do NPC, nada de narração sobrando: é a vez do jogador */
   const u=ps.findLastIndex(p=>/^[^\n:]{2,40}:\s/.test(p));if(u>0&&ps.length-u<=3&&/\?["')\s]*$/.test(ps[u])&&!/celular|mensagem|porta|algu[ée]m|campainha/i.test(ps.slice(u+1).join(' ')))ps.length=u+1;t=ps.join('\n\n');
-  t=t.replace(/^(RPG)\s+[—–]\s+/gm,'$1\u0001').replace(/\s+[—–]\s+([^—–\n]{1,80}?)\s+[—–]\s+/g,', $1, ').replace(/\s*[—–]\s*$/gm,'.').replace(/^([^\n:]{2,40}:\s*)[—–]\s*/gm,'$1').replace(/\s+[—–]\s+/g,', ').replace(/[—–]/g,', ').replace(/\u0001/g,' — ');
+  t=t.replace(/^(RPG)\s+[—–]\s+/gm,'$1\u0001').replace(/^[ \t]*[—–][ \t]*/gm,'').replace(/^([^\n:]{2,40}:[ \t]*)[—–][ \t]*/gm,'$1').replace(/(\d)[ \t]*[—–][ \t]*(?=\d)/g,'$1 a ').replace(/([.!?…,;:])[ \t]*[—–][ \t]*/g,'$1 ').replace(/[ \t]*[—–][ \t]*$/gm,'.').replace(/[ \t]*[—–][ \t]*(?=[.!?,;])/g,'').replace(/[ \t]*[—–][ \t]*/g,', ').replace(/\u0001/g,' — ');
   t=t.replace(/^\s*[\[(]\s*(seu turno|sua vez|vez do jogador|aguard|agora aguard|espero|esperando|fim da|o que voc[eê] faz|sua rea)[^\])\n]*[\])]\s*$/gim,'').replace(/\n{3,}/g,'\n\n').trim();
   const conhecidos=new Set();camp.msgs.forEach(m=>m.r==='assistant'&&(m.t.match(/^[^\n:]{2,30}(?=:)/gm)||[]).forEach(n=>n.trim().split(/\s+/).forEach(w=>w.length>=4&&conhecidos.add(w))));
-  const troca={};(t.match(/^[^\n:]{2,30}(?=:)/gm)||[]).forEach(n=>n.trim().split(/\s+/).forEach(w=>{
-    if(w.length<4||conhecidos.has(w)||troca[w])return;
-    for(const k of conhecidos)if(k.slice(0,3).toLowerCase()===w.slice(0,3).toLowerCase()&&lev(k.toLowerCase(),w.toLowerCase())<=2){troca[w]=k;break}}));
+  const citados=((camp.setup||'')+' '+(camp.pub||'')+' '+(camp.res||'')+' '+(camp.est?.npcs||[]).map(n=>n.nome).join(' ')+' '+camp.msgs.filter(m=>m.r==='user').map(m=>m.t).join(' ')).toLowerCase(),troca={};(t.match(/^[^\n:]{2,30}(?=:)/gm)||[]).forEach(n=>n.trim().split(/\s+/).forEach(w=>{
+    if(w.length<6||conhecidos.has(w)||troca[w]||citados.includes(w.toLowerCase()))return;
+    for(const k of conhecidos)if(k.slice(0,3).toLowerCase()===w.slice(0,3).toLowerCase()&&k.length>=6&&k.length===w.length&&k.slice(-1)!=='a'===(w.slice(-1)!=='a')&&lev(k.toLowerCase(),w.toLowerCase())<=2){troca[w]=k;break}}));
   for(const[e,c]of Object.entries(troca))t=t.replace(new RegExp('(^|[^\\p{L}])'+e+'(?![\\p{L}])','gu'),'$1'+c);
   return t;
 }
 /* apaga só a última resposta do narrador (imagens e fichas ficam) e pede outra */
 async function refazer(){if(busy)return;const ms=C.msgs,u=ms.findLastIndex(m=>m.r==='user'&&!m.cmd),i=ms.findLastIndex(m=>m.r==='assistant');
   if(u<0)return st('Nada para refazer.');if(i>u)ms.splice(i,1);C.msgs=ms.filter((m,k)=>!(m.r==='note'&&k>u));
-  C.memUpTo=Math.min(C.memUpTo,u);C.estUpTo=Math.min(C.estUpTo||0,u);await save();abrir(C);turno()}
+  encurta(C,u);await save();abrir(C);turno()}
 /* erro ou app fechado no meio: botão na própria conversa, sem precisar abrir o menu */
 function semResposta(txt){$('#semResp')?.remove();const d=document.createElement('div');d.id='semResp';d.className='m note';d.textContent=txt;
   const b=document.createElement('button');b.type='button';b.textContent='Tentar de novo';b.style='display:block;margin-top:8px';b.onclick=()=>refazer();d.append(b);$('#log').append(d);rolar()}
+/* conferência do app: a IA não pode escrever falas do protagonista nem repetir a resposta anterior */
+const nomeProt=c=>(c.setup.match(/^Protagonista:\s*(\p{Lu}[\p{L}'-]+)/mu)||[])[1]||'';
+const falaDele=(t,c)=>{const n=nomeProt(c);return n.length>1&&new RegExp('^\\**'+n+'(?:\\s+\\p{Lu}[\\p{L}]+)*\\**:\\s','mu').test(limpar(t))};
+const frases=t=>limpar(t).split(/(?<=[.!?])\s+|\n+/).map(x=>x.trim()).filter(x=>x.length>=30&&!/\d{1,2}(h|:)\d{2}/.test(x));
+const jaDitas=c=>new Set(c.msgs.filter(m=>m.r==='assistant').slice(-12).flatMap(m=>frases(m.t)));
+const repetido=(t,c)=>{const f=frases(t),v=jaDitas(c);return f.length>1?f.filter(x=>v.has(x)).length/f.length:0};
+const semRepetir=(t,c)=>{const v=jaDitas(c),x=t.split(/\n+/).filter(p=>{const f=frases(p);return!f.length||f.some(y=>!v.has(y))}).join('\n\n').trim();return x.length>60?x:t};
+const defeito=(t,c)=>{  if(falaDele(t,c))return'você escreveu falas de '+nomeProt(c)+', que é o personagem do JOGADOR. Só o jogador fala e age por ele. Reescreva: os NPCs respondem ao que ele disse e a resposta para na vez dele';
+  const np=nomeProt(c);if(np&&jaDitas(c).size&&limpar(t).replaceAll('você, '+np,'você').split(/\n+/).some(l=>!/^[^\n:]{2,40}:\s/.test(l)&&!/["“]/.test(l)&&new RegExp('(?<!\\p{L})'+np+'(?!\\p{L})','u').test(l)))return'você narrou '+np+' na terceira pessoa. Ele é o jogador: na narração use só "você", no presente, e não conte o que ele faz ou sente, só o que os NPCs fazem e dizem. O corpo e as coisas dele são "seu" e "sua", nunca "dele"';
+  if(/(?<!\p{L})(the|with|she|they|his|her|again|you|your|what|when|this|that|have|from|then|there|were|while|about|before|into)(?!\p{L})/iu.test(t))return'você misturou inglês. Escreva tudo em português do Brasil';
+  if(repetido(t,c)>=.4)return'você repetiu trechos de respostas anteriores. Essa cena já aconteceu: reaja só à última mensagem do jogador, com acontecimento e falas novas';
+  if(jaDitas(c).size&&(/^\s*Você é \p{Lu}/mu.test(t)||(limpar(t).match(/^\p{Lu}[^\n:]{1,30}:[ \t].{40,}$/gmu)||[]).some(l=>c.msgs.slice(-12).some(m=>m.r==='assistant'&&m.t.includes(l)))))return'você recomeçou a história ou repetiu uma fala. A abertura já passou: continue de onde parou, reagindo à última mensagem do jogador';
+  if(t.length>150&&/\?/.test(t)&&!/^\**\p{Lu}[^\n:]{1,40}:\**\s/mu.test(t))return'as falas saíram sem o nome de quem fala. Cada fala fica sozinha na linha, no formato "Nome: fala" (ou "Vendedor: fala" se não souber o nome), e a narração fica no presente';
+  if(/^\s*(desculpe?,?\s*(mas\s*)?)?(eu\s+)?n[ãa]o posso (continuar|ajudar|atender|criar|escrever|participar)/i.test(t)&&!/^\p{Lu}[^\n:]{1,30}:\s/mu.test(t))return'você saiu da história. Volte para a cena, como narrador, respeitando as regras';
+  return''};
+const semFalaDele=(t,c)=>{const x=t.split(/\n+/).filter(p=>!falaDele(p,c)).join('\n\n').trim();return x.length>40?x:t};
+let GER=null;
 async function turno(){$('#semResp')?.remove();
   if(busy)return;busy=true;$('#env').disabled=true;
-  const el=bolha({r:'assistant',t:'...'});rolar();const camp=C;
-  try{const out0=await llm(await ctx(true),{onTok:t=>{el.innerHTML=fmt(t);rolar()}});
+  const el=bolha({r:'assistant',t:'...'});rolar();const camp=C;GER={camp,el};const t0=Date.now();let falou=false;
+  const rel=setInterval(()=>{const s=Math.round((Date.now()-t0)/1000);if(!falou&&s>=6)el.textContent='A IA está pensando... '+s+'s'+(s>=60?' (hoje ela está lenta, mas não travou)':'')},1000);
+  try{const cx=await ctx(true),pinta=t=>{falou=true;const L=$('#log'),fim=L.scrollHeight-L.scrollTop-L.clientHeight<120;el.innerHTML=fmt(t);if(fim)rolar()};
+    let out0=await llm(cx,{onTok:pinta});const erro=defeito(out0,camp);
+    if(erro){reg({tipo:'conferência do app',erro:erro.slice(0,60),ms:0});st('A IA errou, refazendo sozinho...');
+      const u=cx.at(-1);cx[cx.length-1]={...u,content:u.content+'\n\n[ERRO NA SUA TENTATIVA ANTERIOR: '+erro+'.]'};
+      const o2=await llm(cx,{onTok:pinta}).catch(()=>'');if(o2.trim())out0=o2;out0=semRepetir(semFalaDele(out0,camp),camp);st('')}
     const imgs=[...out0.matchAll(/!\[([^\]]{5,})\]\([^)]*\)|!\[([^\]]{5,})\]/g)].map(m=>m[1]||m[2]);
     const out=arrumar(out0.replace(/!\[[^\]]*\](\([^)]*\))?/g,'').replace(/^.*(não consigo|não posso) (gerar|criar|enviar|mostrar)[^.\n]*imagens?[^\n]*$/gim,''),camp);
-    if(imgs.length&&!out){el.remove();busy=false;$('#env').disabled=false;imagem('Draw this: '+imgs[0]);return}
+    if(imgs.length&&!out){el.remove();clearInterval(rel);busy=false;GER=null;$('#env').disabled=false;imagem('Draw this: '+imgs[0]);return}
     if(!out)throw new Error('a IA respondeu vazio.');
     camp.msgs.push({r:'assistant',t:out});el.innerHTML=fmt(out);
     if(!camp.title.startsWith('RPG')){const m=out.match(/RPG\s*[—–-]\s*([^\n]+)/);camp.title=m?'RPG — '+m[1].replace(/[*#]/g,'').trim():'RPG — Sem título';if(C===camp)$('#ttl').textContent=camp.title}
     camp.upd=Date.now();await dbPut(camp);if(C===camp)quando();
     let fila=camp.plano?Promise.resolve():plano(camp);
-    if(C===camp&&camp.msgs.filter((m,i)=>i>=camp.memUpTo&&narr(m)).length>=Math.min(20,S.hist-4))fila=memoria();
-    if(!camp.est||camp.est.protagonista?.condicao===undefined||/\[Pular tempo até:.*(anos?\b|mes(es)?\b|adult|maior|crescer)/i.test(camp.msgs.filter(m=>m.r==='user').at(-1)?.t||'')||camp.msgs.filter((m,i)=>i>=(camp.estUpTo||0)&&narr(m)&&!m.hide).length>=14)if(!ESTAG.has(camp.id)){ESTAG.add(camp.id);fila.then(()=>new Promise(z=>setTimeout(z,camp.est&&!/\[Pular tempo/i.test(camp.msgs.filter(m=>m.r==='user').at(-1)?.t||'')?20000:1000))).then(()=>{ESTAG.delete(camp.id);estado(camp)})}
+    if(C===camp&&camp.msgs.filter((m,i)=>i>=camp.memUpTo&&narr(m)).length>=Math.min(20,S.hist-4)&&!(camp.msgs.length-(camp.memTent??-99)<6&&camp.msgs.length>=camp.memTent))fila=memoria();
+    if(!camp.est||camp.est.protagonista?.condicao===undefined||/\[Pular tempo até:.*(anos?\b|mes(es)?\b|adult|maior|crescer)/i.test(camp.msgs.filter(m=>m.r==='user').at(-1)?.t||'')||camp.msgs.filter((m,i)=>i>=(camp.estUpTo||0)&&narr(m)&&!m.hide).length>=14)if(!ESTAG.has(camp.id)&&!(camp.msgs.length-(camp.estTent??-99)<6)){ESTAG.add(camp.id);fila.then(()=>new Promise(z=>setTimeout(z,camp.est&&!/\[Pular tempo/i.test(camp.msgs.filter(m=>m.r==='user').at(-1)?.t||'')?20000:1000))).then(()=>{ESTAG.delete(camp.id);estado(camp)})}
   }catch(e){el.remove();if(C===camp)semResposta('Erro: '+e.message)}
-  busy=false;$('#env').disabled=false;
+  clearInterval(rel);busy=false;GER=null;$('#env').disabled=false;
+  if(C!==camp&&!$('#play').hidden&&C.msgs.filter(narr).at(-1)?.r==='user')semResposta('Sua última mensagem ficou sem resposta.');
 }
 /* enredo secreto do narrador: vilões, mistérios e reviravoltas que ele vai soltando */
 async function plano(camp){camp.plano=1;
@@ -557,20 +638,20 @@ async function memoria0(manual){const C=window_C();
   if(!novos){if(manual)st('Memória já está em dia.');return}
   const ate=C.msgs.length;st('Salvando memória da campanha...');
   try{/* parte pública: a IA não recebe os segredos, então não tem como misturá-los no que o protagonista sabe */
-    const o=await llm([{role:'system',content:MEMP.split('===RESERVADO===')[0].replace('O PÚBLICO só tem','Você NÃO conhece os segredos do narrador. Escreva só o que aconteceu na conversa e o protagonista viu, ouviu ou já sabia; o que ninguém disse em cena não existe aqui. O PÚBLICO só tem').replace(' e 400 no RESERVADO','')},{role:'user',content:'CONFIGURAÇÃO:\n'+C.setup+'\n\nARQUIVO PÚBLICO ATUAL:\n'+(C.pub||'(vazio)')+'\n\nNOVOS ACONTECIMENTOS:\n'+novos}],{max:2400,tipo:'memória'});
+    const o=await llm([{role:'system',content:MEMP.split('===RESERVADO===')[0].replace('O PÚBLICO só tem','Você NÃO conhece os segredos do narrador. Escreva só o que aconteceu na conversa e o protagonista viu, ouviu ou já sabia; o que ninguém disse em cena não existe aqui. O PÚBLICO só tem').replace(' e 400 no RESERVADO','')},{role:'user',content:'CONFIGURAÇÃO:\n'+C.setup+'\n\nARQUIVO PÚBLICO ATUAL:\n'+(C.pub||'(vazio)')+'\n\nNOVOS ACONTECIMENTOS:\n'+novos}],{max:4000,tipo:'memória'});
     const pub=o.replace(/=+\s*P[UÚ]BLICO\s*=+/i,'').split(/=+\s*RESERVADO\s*=+/i)[0].trim();if(pub.length<200)throw new Error('formato inesperado');
-    C.pub=pub;C.memUpTo=ate;await dbPut(C);
+    C.pub=pub;C.memUpTo=Math.min(ate,C.msgs.length);await dbPut(C);
     /* parte privada: só o plano e os segredos, atualizados com o que aconteceu */
     const desde=C.resUpTo||0;if(manual||ate-desde>=36)try{const nv=C.msgs.slice(desde).filter(m=>narr(m)&&!m.hide).map(m=>(m.r==='user'?'JOGADOR: ':'NARRADOR: ')+m.t).join('\n\n').slice(-12000);
       const q=await llm([{role:'system',content:'Você atualiza os DADOS RESERVADOS do narrador de um RPG. '+MEMP.split('===RESERVADO===\n')[1]+' Um acontecimento do plano só está feito se aparece nos NOVOS ACONTECIMENTOS ou na memória; o que não aconteceu em cena continua pendente. Máximo 400 palavras. Responda só com os dados atualizados.'},{role:'user',content:'MEMÓRIA PÚBLICA:\n'+pub.slice(-2500)+'\n\nDADOS RESERVADOS ATUAIS:\n'+(C.res||'(vazio)')+'\n\nNOVOS ACONTECIMENTOS:\n'+nv}],{max:1500,tipo:'memória secreta'});
       if(q.trim().length>100){C.res=q.trim();C.resUpTo=ate}}catch(e){/* sem cota: tenta de novo na próxima vez que salvar a memória */}await dbPut(C);st('Memória salva.');setTimeout(st,3000);
-  }catch(e){st('Memória não salva ('+e.message+'). Tenta de novo depois.')}
+  }catch(e){C.memTent=ate;st('Memória não salva ('+e.message+'). Tenta de novo depois.')}
 }
 /* reserva grátis e sem cota (fila comunitária, mais lenta) */
-async function horde(p,w,h){
+async function horde(p,w,h,camp=C){
   const H={'Content-Type':'application/json',apikey:S.hkey||'0000000000','Client-Agent':'rpg-anime:1:anon'},A='https://stablehorde.net/api/v2/generate/';
   const k=Math.min(1,Math.sqrt(576*576/(w*h))),W=Math.floor(w*k/64)*64,Hh=Math.floor(h*k/64)*64;
-  const body=m=>JSON.stringify({prompt:'anime style, masterpiece, '+p+' ### lowres, bad anatomy, child, loli, underage',params:{width:W,height:Hh,steps:25,n:1},...(menor(C)||/school|uniform|student|classroom|child|kid|teen|little (boy|girl)|\b(boy|girl)\b/i.test(p)?{nsfw:false,censor_nsfw:true}:{nsfw:true,censor_nsfw:false}),r2:false,...(m?{models:m}:{})});
+  const body=m=>JSON.stringify({prompt:'anime style, masterpiece, '+p+' ### lowres, bad anatomy, child, loli, underage',params:{width:W,height:Hh,steps:25,n:1},...(menor(camp)||/school|uniform|student|classroom|child|kid|teen|little (boy|girl)|\b(boy|girl)\b/i.test(p)?{nsfw:false,censor_nsfw:true}:{nsfw:true,censor_nsfw:false}),r2:false,...(m?{models:m}:{})});
   let j=await fetch(A+'async',{method:'POST',headers:H,body:body(['Anything Diffusion'])}).then(r=>r.json());
   if(j.id&&j.warnings?.some(w=>w.code==='NoAvailableWorker')){await fetch(A+'status/'+j.id,{method:'DELETE'}).catch(()=>{});j={}}
   if(!j.id)j=await fetch(A+'async',{method:'POST',headers:H,body:body()}).then(r=>r.json());
@@ -582,7 +663,13 @@ async function horde(p,w,h){
   if(!u)throw new Error('reserva de imagem demorou demais');return u.startsWith('http')?u:'data:image/webp;base64,'+u;
 }
 const narr=m=>m.r!=='img'&&!m.cmd;
-const PEDIMG=/^[\s(\[]*(\/img\b|(gera|gere|gerar|desenha|desenhe)\b|(chat|ia|narrador)\s*[,:!]?\s*(me\s+)?(gera|gere|gerar|faz|faça|fazer|cria|crie|criar|mostra|mostre|desenha|desenhe|manda|mande)\b)|\b(gera|gere|gerar|cria|crie|criar|desenha|desenhe|manda|mande|faz|faça)\b[^.!?\n]{0,20}\b(imagem|imagens|foto|desenho|ilustra\w*)\b/i;
+const PEDIMG={test:t=>{const x=t.replace(/"[^"]*"|“[^”]*”/g,' ');
+  return /^[\s(\[]*(\/img\b|(gera|gere|gerar)\b|(desenha|desenhe)\s+(a|o|uma?|essa|esse|ela|ele)\b|(chat|ia|narrador)\s*[,:!]?\s*(me\s+)?(gera|gere|gerar|faz|faça|fazer|cria|crie|criar|mostra|mostre|desenha|desenhe|manda|mande)\b[^.!?\n]{0,30}\b(imagem|imagens|foto|desenho|ilustra\w*)\b)/i.test(x)
+    ||/\b(gera|gere|gerar|cria|crie|criar|desenha|desenhe)\b[^.!?\n]{0,20}\b(imagem|imagens|foto|desenho|ilustra\w*)\b|\b(manda|mande|faz|faça)\b[^.!?\n]{0,12}\b(imagem|imagens|ilustra\w*)\b/i.test(x)}};
+/* nomes próprios do texto (maiúscula no meio da frase) e, para um pedido, só as frases que falam da pessoa pedida */
+const proprios=t=>[...new Set([...t.matchAll(/[\p{Ll},] (\p{Lu}\p{Ll}{2,})/gu)].map(m=>m[1]))].filter(n=>!/^(Senhor|Senhora|Dona|Seu|Mestre|Mestra|Capit[ãa]o?|Doutora?|Professora?|Hotel|Rua|Bar|Caf[ée])$/.test(n));
+const soDe=(txt,alvos,prop)=>{const tem=(f,n)=>new RegExp('(?<!\\p{L})'+n+'(?!\\p{L})','u').test(f),L=[];
+  txt.split(/\n+/).forEach(p=>{if(/^[^\n:]{2,40}:\s/.test(p))return;let on=false;p.split(/(?<=[.!?])\s+/).forEach(f=>{if(alvos.some(n=>tem(f,n)))on=true;else if(prop.some(n=>tem(f,n)))on=false;if(on)L.push(f)})});return L.join(' ')};
 async function imagem(pedido,fx,camp=C){
   if(imgBusy)return st('Já tem uma imagem sendo gerada. Pode continuar jogando.');
   imgBusy=true;st(fx?'Criando a ficha ilustrada de '+fx+'...':'Gerando imagem... pode continuar jogando.');
@@ -592,12 +679,13 @@ async function imagem(pedido,fx,camp=C){
       /* IA de texto sem cota: manda a descrição da história direto, em português, sempre em cena comum e vestida */
       const q=pedido&&!fx?pedido.replace(/^[(\[\s]*((chat|ia|narrador)\s*[,:!]?\s*)?/i,'').replace(/^(me\s+)?(gera|gere|gerar|faz|faça|cria|crie|desenha|desenhe|manda|mande)\s+(uma\s+|a\s+)?(imagem|foto|ilustração|desenho)\s+(d[aoe]s?\s+)?/i,'').slice(0,250):fx?'Retrato de corpo inteiro de '+fx:'A cena atual';
       /* quem aparece: aparência fixa (ficha visual), idade da ficha e o que o jogador escreveu ao criar a campanha */
-      const tudo=camp.setup+' '+camp.msgs.slice(-40).map(m=>m.r==='img'?'':m.t).join(' '),sx=n=>{const f=n.split(' ')[0],F=(tudo.match(new RegExp('\\b(a|da|na|pela|com a)\\s+'+f+'\\b','g'))||[]).length,M=(tudo.match(new RegExp('\\b(o|do|no|pelo|com o)\\s+'+f+'\\b','g'))||[]).length;return F>M?'f':M>F?'m':''};
-      const txt=((pedido||fx||'')+' '+(pedido||fx?'':desc.slice(-600))).toLowerCase(),quem=[...new Set([...Object.keys(camp.vis||{}),...(camp.est?.npcs||[]).map(n=>n.nome)])].filter(n=>txt.includes(n.toLowerCase().split(' ')[0])),
-        fixo=quem.map(n=>{const x=npcDe(camp,n),i=x?.idade_aparente||x?.idade;return n+': '+(i?(idadeMenor(i)?i+', desenhado com a idade real, roupa comum':(sx(n)==='f'?'mulher adulta de ':sx(n)==='m'?'homem adulto de ':'adulto de ')+i+', rosto maduro de adulto')+'; ':'')+(camp.vis?.[n]||'')+'; '+(camp.setup.split(/(?<=[.!?])\s+|\n/).filter(f=>f.toLowerCase().includes(n.toLowerCase().split(' ')[0])).join(', ').split(/,\s*/).filter(f=>/cabel|olho|óculos|oculos|alt[ao]|baix[ao]|pele|sarda|tatua|cicatriz|barba|bigode|magr|forte|muscul|ruiv|loir|moren|careca|franja|trança|coque|piercing|brinco/i.test(f)).join(', '))}).join(' | ');
+      const tudo=camp.setup+' '+camp.msgs.slice(-40).map(m=>m.r==='img'?'':m.t).join(' '),sx=n=>{const f=n.split(' ')[0].replace(/[^\p{L}\d]/gu,'')||'_',F=(tudo.match(new RegExp('\\b(a|da|na|pela|com a)\\s+'+f+'\\b','g'))||[]).length,M=(tudo.match(new RegExp('\\b(o|do|no|pelo|com o)\\s+'+f+'\\b','g'))||[]).length;return F>M?'f':M>F?'m':''};
+      const txt=((pedido||fx||'')+' '+(pedido||fx?'':desc.slice(-600))).toLowerCase(),prop=proprios(camp.setup+'\n'+desc),alvos=prop.filter(n=>pedido&&!fx&&new RegExp('(?<!\\p{L})'+n+'(?!\\p{L})','iu').test(pedido)),foco=alvos.length?soDe(desc,alvos,prop):'',
+        quem=[...new Set([...Object.keys(camp.vis||{}),...(camp.est?.npcs||[]).map(n=>n.nome),...alvos])].filter((n,i,a)=>a.findIndex(x=>x.split(' ').some(w=>w.length>2&&n.split(' ').includes(w)))===i).filter(n=>txt.includes(n.toLowerCase().split(' ')[0])),
+        fixo=quem.map(n=>{const x=npcDe(camp,n),i=x?.idade_aparente||x?.idade||camp.setup.match(new RegExp(n.split(' ')[0].replace(/[^\p{L}]/gu,'.')+'[^.\\n]{0,25}?(\\d+ anos)','u'))?.[1];return n+': '+(i?(idadeMenor(i)?i+', desenhado com a idade real, roupa comum':(sx(n)==='f'?'mulher adulta de ':sx(n)==='m'?'homem adulto de ':'adulto de ')+i+', rosto maduro de adulto')+'; ':'')+(camp.vis?.[n]||'')+'; '+(camp.setup.split(/(?<=[.!?])\s+|\n/).filter(f=>f.toLowerCase().includes(n.toLowerCase().split(' ')[0])).join(', ').split(/,\s*/).filter(f=>/cabel|olho|óculos|oculos|alt[ao]|baix[ao]|pele|sarda|tatua|cicatriz|barba|bigode|magr|forte|muscul|ruiv|loir|moren|careca|franja|trança|coque|piercing|brinco/i.test(f)).join(', '))}).join(' | ');
       const EN={preto:'black',preta:'black',castanho:'brown',castanha:'brown',castanhos:'brown',ruivo:'red',ruiva:'red',loiro:'blonde',loira:'blonde',branco:'white',prateado:'silver',grisalho:'gray',rosa:'pink',azul:'blue',azuis:'blue',verde:'green',verdes:'green',roxo:'purple',violeta:'violet',dourado:'golden',cacheado:'curly',cacheados:'curly',cacheada:'curly',ondulado:'wavy',liso:'straight',curto:'short',curta:'short',longo:'long',comprido:'long',redondos:'round',redondo:'round',sardas:'freckles',tatuagem:'tattoo',cicatriz:'scar',barba:'beard',bigode:'mustache',alta:'tall',alto:'tall',baixa:'short',baixo:'short',magra:'slim',magro:'slim',forte:'muscular',careca:'bald',franja:'bangs',coque:'bun',trança:'braid',pele:'skin',morena:'tan',moreno:'tan',olhos:'eyes',adulto:'adult',adulta:'adult',mulher:'woman',homem:'man',anos:'years old',rosto:'face',maduro:'mature',moletom:'hoodie sweatshirt',cinza:'gray',camiseta:'t-shirt',camisa:'shirt',vestido:'dress',jaqueta:'jacket',saia:'skirt',calça:'pants',uniforme:'uniform',avental:'apron',terno:'suit',blusa:'blouse',pijama:'pajamas',armadura:'armor',capa:'cloak',túnica:'tunic',regata:'tank top',casaco:'coat',vermelho:'red',vermelha:'red',amarelo:'yellow',bege:'beige',escuro:'dark',escura:'dark',claro:'light',clara:'light'},
         ing=t=>t.replace(/cabelos?\s+((?:\p{L}+\s*){1,3})/giu,(x,w)=>w.trim().split(/\s+/).reverse().join(' ')+' hair ').replace(/óculos\s+(\p{L}+)/giu,'$1 glasses').replace(/\p{L}+/gu,w=>EN[w.toLowerCase()]||w);
-      return 'PROMPT: '+q+'. Roupa e cena exatamente como na história agora: '+desc.split('\n').filter(l=>!l.startsWith('PLAYER:')).slice(-5).join(' ').slice(0,700)+'. '+((x=>x.length?'(Clothes: '+x.join(', ')+') ':'')((desc.match(/(moletom|camiseta|camisa|vestido|jaqueta|saia|calça|uniforme|avental|terno|blusa|pijama|armadura|capa|túnica|regata|casaco)(\s+(de\s+)?\p{L}+)?/giu)||[]).slice(-3).map(c=>ing(c.replace(/\s+de\s+/,' ')).split(' ').reverse().join(' '))))+(fixo?'Traços físicos fixos (obrigatórios): '+fixo+' ('+ing(fixo)+'). ':'')+'Época e lugar: '+(camp.setup.match(/^Cenário:(.*)$/m)?.[1]||'').trim()+'. '+(menor(camp)?'O protagonista é criança ou adolescente, desenhado com a idade dele. ':'')+'Todos totalmente vestidos, cena comum, sem nudez. Rosto inteiro visível.'});
+      return 'PROMPT: '+q+'. '+(alvos.length===1?'Só uma pessoa na imagem. ':'')+'Aparência, roupa e cena exatamente como na história agora: '+(foco||desc.split('\n').filter(l=>!l.startsWith('PLAYER:')).slice(-5).join(' ')).slice(-700)+' '+((x=>x.length?'(Clothes: '+x.join(', ')+') ':'')(((foco||desc).match(/(moletom|camiseta|camisa|vestido|jaqueta|saia|calça|uniforme|avental|terno|blusa|pijama|armadura|capa|túnica|regata|casaco)(\s+(de\s+)?\p{L}+)?/giu)||[]).slice(-3).map(c=>ing(c.replace(/\s+de\s+/,' ')).split(' ').reverse().join(' '))))+(fixo?'Traços físicos fixos (obrigatórios): '+fixo+' ('+ing(fixo)+'). ':'')+'Época e lugar: '+(camp.setup.match(/^Cenário:(.*)$/m)?.[1]||'').trim()+'. '+(menor(camp)?'O protagonista é criança ou adolescente, desenhado com a idade dele. ':'')+'Todos totalmente vestidos, cena comum, sem nudez. Rosto inteiro visível.'});
     const vistos=[];camp.vis=camp.vis||{};(o.match(/VISUAL:([\s\S]*?)(?=PROMPT:|$)/i)?.[1]||'').split('\n').forEach(l=>{const m=l.replace(/^[\s\-*]+/,'').match(/^([^:]{2,30}):\s*(.{10,})$/);if(!m)return;const n=m[1].replace(/\*|\(.*?\)/g,'').trim();if(!camp.visM?.[n])camp.vis[n]=m[2].trim();vistos.push(n)});
     let p=(o.match(/PROMPT:\s*([\s\S]+)/i)?.[1]||o).trim();p=p.replace(/^["*\s]+|["*\s]+$/g,'');const um=fx||(vistos.length===1&&vistos[0]);if(um&&camp.vis[um])p=(fx?'':'Only one person. ')+camp.vis[um].replace(/\.*$/,'. ')+p;
     const[w,h]=fx?[1024,1536]:(S.img.match(/\d+/g)||[768,1024]);
@@ -607,7 +695,7 @@ async function imagem(pedido,fx,camp=C){
       const r=await baixar(polUrl('High quality modern anime illustration, clean line art, detailed face. '+p+' No text.',w,h,tent===2));
       if(r.ok)m.t=r.url;else falha=r.erro}
     reg(m.t?{tipo:'imagem (download)',ms:performance.now()-ti}:{tipo:'imagem (download)',erro:'Pollinations: '+falha+', indo para reserva',ms:performance.now()-ti});
-    if(!m.t){st('Gerador principal indisponível, usando a fila grátis reserva...');ti=performance.now();m.t=await horde(p,w,h);reg({tipo:'imagem reserva (Horde)',ms:performance.now()-ti})}
+    if(!m.t){st('Gerador principal indisponível, usando a fila grátis reserva...');ti=performance.now();m.t=await horde(p,w,h,camp);reg({tipo:'imagem reserva (Horde)',ms:performance.now()-ti})}
     if(fx){camp.folhas={...camp.folhas,[fx]:1};camp.av=camp.av||{};if(!camp.av[fx])camp.av[fx]=await recorte(m.t,.52,0,.48).catch(()=>undefined)}
     camp.msgs.push(m);await dbPut(camp);if(C===camp&&!$('#play').hidden){bolha(m);rolar()}st();
   }catch(e){st('Erro na imagem: '+e.message)}
@@ -635,7 +723,10 @@ async function baixar(url){
   }catch(e){return{erro:e.name==='AbortError'?'demorou demais':'sem conexão'}}finally{clearTimeout(to)}
 }
 
+let PEDIU='';
 $('#inp').onsubmit=e=>{e.preventDefault();const t=$('#txt').value.trim();if(!t||busy)return;
+  /* ação arriscada com dados ligados: o app pede o dado uma vez (enviar de novo manda sem dado) */
+  if(getOp(C).dados&&!/\[Dado/i.test(t)&&PEDIU!==t&&!PEDIMG.test(t)&&/(?<!\p{L})(tento|tentar|ataco|arrombo|arrisco|escalo|forço|golpeio|esquivo|desvio|me escondo|salto|pulo (o|a|por|sobre|para)|atiro|lanço)(?!\p{L})/iu.test(t.replace(/"[^"]*"/g,''))){PEDIU=t;return st('Ação arriscada: toque em Rolar d20 e depois envie. Para mandar sem dado, envie de novo.')}
   $('#txt').value='';cresce();st('');const cmd=PEDIMG.test(t),m={r:'user',t,...(cmd?{cmd:true}:{})};C.msgs.push(m);bolha(m);save();cmd?imagem(t):turno();const q=!cmd&&t.match(RECL);if(q){const c=C;setTimeout(()=>aprender(c,q[0]),4000)}};
 /* campo cresce até umas 5 linhas enquanto você escreve */
 const cresce=()=>{const t=$('#txt');t.style.height='auto';if(t.value)t.style.height=Math.min(t.scrollHeight+2,150)+'px';else t.style.height=''};$('#txt').addEventListener('input',cresce);
@@ -643,14 +734,20 @@ $('#txt').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(pointer:fi
 $('#bk').onclick=()=>show('home');
 $('#cam').onclick=()=>imagem();
 $('#nova').onclick=()=>show('novaTela');
+/* conteúdo extra: vira a linha "Pedidos do jogador" da configuração, então chega na história, no enredo secreto, nas fichas e nas imagens */
+const IDEIAS={'Melhor amiga provocadora':'uma melhor amiga provocadora, que vive me zoando e me conhece como ninguém','Melhor amigo engraçado':'um melhor amigo engraçado e leal','Rival marcante':'um rival marcante, que me irrita mas eu respeito','Romance lento':'um romance que cresce devagar','Triângulo amoroso':'um triângulo amoroso com ciúme e confusão','Grupo de amigos':'um grupo de amigos fixo, com piadas internas','Família presente':'uma família presente, com conversas e brigas do dia a dia','Mascote':'um bichinho ou mascote que anda comigo','Muito humor':'muito humor e situações vergonhosas','Vilão carismático':'um vilão carismático','Ação e lutas':'bastante ação e lutas','Segredo do passado':'um segredo do meu passado que volta','Reviravoltas':'reviravoltas grandes'};
+const umaLinha=t=>t.split(/\n+/).map(x=>x.replace(/^[-•\s]+/,'').trim()).filter(Boolean).join('; '),pedidosDe=c=>c?.setup?.match(/^Pedidos do jogador:[ \t]*(.*)$/m)?.[1]||'';
+function ideias(){const q=$('#nQue');$('#nIdeias').innerHTML='';for(const[n,t]of Object.entries(IDEIAS)){const b=document.createElement('button');b.type='button';b.textContent=n;const on=()=>q.value.split('\n').includes(t),pinta=()=>{b.className=on()?'alt on':'alt';b.setAttribute('aria-pressed',on())};
+  b.onclick=()=>{q.value=(on()?q.value.split('\n').filter(x=>x!==t):[...q.value.split('\n').filter(x=>x.trim()),t]).join('\n');q.oninput()};b.pinta=pinta;pinta();$('#nIdeias').append(b)}
+  q.oninput=()=>[...$('#nIdeias').children].forEach(b=>b.pinta())}
 $('#ideia').onclick=async e=>{e.target.disabled=true;
-  try{$('#nExt').value=await llm([{role:'system',content:'Você cria a história inicial de um RPG de anime adulto a partir do que o jogador escreveu. Obedeça EXATAMENTE os gêneros, o cenário, a época e os dados do protagonista informados: nunca troque o gênero (romance escolar continua romance escolar; nada de cyberpunk, magia, terror ou ficção científica se não foi pedido). Complete só o que está vazio, de forma coerente com o resto. Escreva 4 a 5 frases simples e naturais: situação inicial do protagonista, lugar e época, o gancho do começo e 2 ou 3 pessoas importantes do dia a dia (nome e papel; todas com 18 anos ou mais se puderem ter romance), sem revelar romances futuros nem segredos. Sem listas, sem títulos, sem enrolação.'},{role:'user',content:'Gêneros: '+($('#nGen').value||'livre, escolha um')+'\nCenário: '+($('#nCen').value||'livre, coerente com os gêneros')+'\nProtagonista: '+($('#nPro').value||'livre')+'\nPasta: '+($('#nPasta').value||'-')+'\nIdeias do jogador: '+($('#nExt').value||'nenhuma')+'\nVariação: '+Math.random().toString(36).slice(2,7)}],{max:400,tipo:'gerar história'})}
+  try{$('#nExt').value=await llm([{role:'system',content:'Você cria a história inicial de um RPG de anime adulto a partir do que o jogador escreveu. Obedeça EXATAMENTE os gêneros, o cenário, a época e os dados do protagonista informados: nunca troque o gênero (romance escolar continua romance escolar; nada de cyberpunk, magia, terror ou ficção científica se não foi pedido). Complete só o que está vazio, de forma coerente com o resto. Escreva 4 a 5 frases simples e naturais: situação inicial do protagonista, lugar e época, o gancho do começo e 2 ou 3 pessoas importantes do dia a dia (nome e papel; todas com 18 anos ou mais se puderem ter romance), sem revelar romances futuros nem segredos. Sem listas, sem títulos, sem enrolação.'},{role:'user',content:'Gêneros: '+($('#nGen').value||'livre, escolha um')+'\nCenário: '+($('#nCen').value||'livre, coerente com os gêneros')+'\nProtagonista: '+($('#nPro').value||'livre')+'\nPedidos do jogador (têm que aparecer na história): '+($('#nQue').value.trim()?umaLinha($('#nQue').value):'nenhum')+'\nPasta: '+($('#nPasta').value||'-')+'\nIdeias do jogador: '+($('#nExt').value||'nenhuma')+'\nVariação: '+Math.random().toString(36).slice(2,7)}],{max:400,tipo:'gerar história'})}
   catch(x){alert(x.message)}e.target.disabled=false};
-$('#criar').onclick=async()=>{
-  const setup=`Gêneros: ${$('#nGen').value||'livre'}\nCenário: ${$('#nCen').value||'Japão contemporâneo, região a escolher'}\nProtagonista: ${$('#nPro').value||'a definir pelo jogador'}\nExtras: ${$('#nExt').value||'nenhum'}`;
+$('#criar').onclick=async()=>{if(busy)return alert('Espere a resposta da outra campanha terminar.');
+  const setup=`Gêneros: ${$('#nGen').value||'livre'}\nCenário: ${$('#nCen').value||'Japão contemporâneo, região a escolher'}\nProtagonista: ${$('#nPro').value||'a definir pelo jogador'}\n${$('#nQue').value.trim()?'Pedidos do jogador: '+umaLinha($('#nQue').value)+'\n':''}Extras: ${$('#nExt').value||'nenhum'}`;
   C={id:Date.now()+'',title:'Nova campanha',setup,op:lerOps('n'),pasta:$('#nPasta').value.trim(),pub:'',res:'',memUpTo:0,upd:Date.now(),
-    msgs:[{r:'user',hide:true,t:'[Comece a campanha. Primeira linha: título exclusivo e sem spoilers no formato "RPG — Nome". Depois uma sinopse segura de 2 a 3 frases em segunda pessoa ("você") (cenário, situação inicial, papel do protagonista, atmosfera), sem revelar relações futuras, segredos ou reviravoltas. Depois uma linha só com "Local, dia da semana, hora." (ex: "República, segunda-feira, 10h20."). Depois narre a primeira cena, sem descrever nenhuma ação do protagonista, e pare no ponto em que ele age.]'}]};
-  await save();['nPasta','nGen','nCen','nPro','nExt'].forEach(i=>$('#'+i).value='');abrir(C);turno()};
+    msgs:[{r:'user',hide:true,t:'[Comece a campanha. Primeira linha: título exclusivo e sem spoilers no formato "RPG — Nome" (um título de história, nunca só o nome do protagonista). Depois uma sinopse segura de 2 a 3 frases em segunda pessoa ("você") (cenário, situação inicial, papel do protagonista, atmosfera), sem revelar relações futuras, segredos ou reviravoltas. Se a configuração diz que alguém esconde algo, isso é segredo: não conte nem na sinopse nem na cena. Depois uma linha só com o lugar da cena, o dia da semana e a hora, no formato "Local, dia da semana, hora.", escolhidos por você para esta história. Depois narre a primeira cena, com alguém da história falando com o protagonista (no formato "Nome: fala", com nome próprio que combina com o cenário: nome japonês só se a história for no Japão), sem descrever nenhuma ação dele, e pare no ponto em que ele age. A resposta só está completa com título, sinopse, local e a cena com fala.]'}]};
+  await save();['nPasta','nGen','nCen','nPro','nQue','nExt'].forEach(i=>$('#'+i).value='');abrir(C);turno()};
 
 /* ---------- estado: você, personagens, afinidade, fatos, promessas ---------- */
 const FATOS={aniversario:'Aniversário',comida:'Comida favorita',hobby:'Hobby',gosta:'Gosta de',odeia:'Não gosta de',familia:'Família',sonho:'Sonho'};
@@ -671,6 +768,17 @@ Regras:
 - "promessas": só compromissos ainda não cumpridos (encontros marcados, favores, provas, datas combinadas). Tire os cumpridos ou cancelados.
 - Mantenha tudo o que já estava certo na ficha atual.
 - ${atr?'Atributos ATIVADOS: se "atributos" estiver vazio, crie 5 atributos coerentes com o cenário (ex: Força, Agilidade, Inteligência, Carisma, Magia) com valores de 1 a 5 conforme o protagonista. Aumente nível e atributos só por conquistas reais e raras.':'Deixe "atributos" vazio e "nivel" 1.'}`;
+const afi=(n,d=30)=>n?.afinidade===undefined||n.afinidade===''||isNaN(+n.afinidade)?d:Math.max(0,Math.min(100,+n.afinidade));
+/* JSON da IA com defeito pequeno (vírgula sobrando ou faltando, chave não fechada, texto cortado): conserta sem gastar outra chamada */
+const jsonIA=o=>{const i=o.indexOf('{');if(i<0)throw new Error('sem JSON');try{return JSON.parse(o.slice(i,o.lastIndexOf('}')+1))}catch{}
+  let y='',p=[],str=false;for(let k=i;k<o.length;k++){const c=o[k];
+    if(str){if(c==='\\'){y+=c+(o[++k]||'');continue}if(c==='"'){if(/^\s*([,:}\]]|$|"|\n)/.test(o.slice(k+1,k+40)))str=false;else{y+='\\"';continue}}y+=c==='\n'?' ':c==='\t'?' ':c;continue}
+    if(c==='"'){if(/["}\]\dea]\s*$/.test(y)&&!/[:,{\[]\s*$/.test(y))y+=',';str=true}
+    else if(c==='{'||c==='['){if(/[}\]"]\s*$/.test(y))y+=',';p.push(c==='{'?'}':']')}
+    else if(c==='}'||c===']'){y=y.replace(/,\s*$/,'');if(!p.includes(c))continue;while(p.at(-1)!==c)y+=p.pop();p.pop();y+=c;if(!p.length)break;continue}
+    y+=c}
+  if(str)y+='"';y=y.replace(/,\s*$/,'').replace(/:\s*$/,':""').replace(/([{,]\s*)"[^"]*"$/,(x,a)=>p.at(-1)==='}'?a.replace(',',''):x);while(p.length)y+=p.pop();
+  return JSON.parse(y)};
 let estBusy=false,estPend=null;const ESTAG=new Set();
 async function estado(camp,manual){
   if(estBusy){estPend=camp;return}
@@ -678,22 +786,27 @@ async function estado(camp,manual){
   if(!manual&&camp.est&&camp.msgs.slice(camp.estUpTo||0).filter(m=>narr(m)&&!m.hide).length<2)return;estBusy=true;
   const ate=camp.msgs.length,novos=camp.msgs.slice(camp.estUpTo||0).filter(m=>narr(m)&&!m.hide).slice(-30).map(m=>(m.r==='user'?'JOGADOR: ':'NARRADOR: ')+m.t).join('\n\n');
   if(manual)st('Atualizando personagens...');
-  try{const o=await llm([{role:'system',content:ESTP(getOp(camp).atr)},{role:'user',content:'CONFIGURAÇÃO:\n'+camp.setup+'\n\nFICHA ATUAL:\n'+JSON.stringify(camp.est||{})+'\n\nMEMÓRIA:\n'+(camp.pub||'(vazia)').slice(0,6000)+'\n\nACONTECIMENTOS NOVOS:\n'+(novos||'(nenhum)')}],{max:2500,tipo:'fichas'});
-    const j=JSON.parse(o.slice(o.indexOf('{'),o.lastIndexOf('}')+1)),ant=camp.est||{},novo=[];
+  try{const o=await llm([{role:'system',content:ESTP(getOp(camp).atr)},{role:'user',content:'CONFIGURAÇÃO:\n'+camp.setup+'\n\nFICHA ATUAL:\n'+JSON.stringify(camp.est||{})+'\n\nMEMÓRIA:\n'+(camp.pub||'(vazia)').slice(0,6000)+'\n\nACONTECIMENTOS NOVOS:\n'+(novos||'(nenhum)')}],{max:5000,tipo:'fichas'});
+    const j=jsonIA(o),ant=camp.est||{},novo=[];for(const k of ['npcs','promessas','quando','lugar','ambiente'])if(j[k]===undefined&&j.protagonista?.[k]!==undefined){j[k]=j.protagonista[k];delete j.protagonista[k]}
+    if(!j.protagonista&&!Array.isArray(j.npcs))throw new Error('ficha vazia');
+    j.protagonista={...ant.protagonista,...j.protagonista};j.npcs=(Array.isArray(j.npcs)?j.npcs:ant.npcs||[]).filter(n=>typeof n?.nome==='string'&&n.nome.trim());
+    j.promessas=Array.isArray(j.promessas)?j.promessas.filter(Boolean):ant.promessas||[];
+    /* a IA às vezes esquece alguém: quem já era conhecido continua na ficha */
+    (ant.npcs||[]).forEach(v=>{if(!j.npcs.some(n=>n.nome===v.nome||n.nome.split(/\s+/).some(w=>w.length>2&&v.nome.split(/\s+/).includes(w))||(n.relacao==='Família'&&v.relacao==='Família'&&n.idade===v.idade))&&j.npcs.length<25)j.npcs.push(v)});
     (j.npcs||[]).forEach(n=>{const v=(ant.npcs||[]).find(x=>x.nome===n.nome);n.sabe=n.sabe||{};
       if(!v){if(camp.est)novo.push('novo conhecido: '+n.nome);return}
-      n.afinidade=Math.max(v.afinidade-10,Math.min(v.afinidade+10,+n.afinidade||v.afinidade));
+      const a0=afi(v),a1=afi(n,a0);n.afinidade=Math.max(a0-10,Math.min(a0+10,a1));
       Object.keys(FATOS).forEach(k=>{if(n.sabe[k]&&!v.sabe?.[k])novo.push({gosta:'do que '+n.nome+' gosta',odeia:'do que '+n.nome+' não gosta'}[k]||FATOS[k].toLowerCase()+' de '+n.nome)});
       Object.keys(v.sabe||{}).forEach(k=>{if(v.sabe[k]&&!n.sabe[k])n.sabe[k]=v.sabe[k]})});
     const num=t=>+(/meses|rec[eé]m/i.test(t||'')?0:(t||'').match(/\d+/)?.[0]??NaN),cresceu=(nome,a,b)=>{if(!(num(b)-num(a)>=3)||num(a)>=20||camp.visM?.[nome])return;
       if(camp.vis?.[nome])camp.vis[nome]=camp.vis[nome].split(/,\s*/).filter(x=>!/year|\bage|child|kid\b|\bboy|\bgirl|teen|toddler|baby|small for|build|height|tall|short(?! .*hair)|petite/i.test(x)).join(', ')+', now '+b.replace(/anos?/,'years old');
       if(camp.av)delete camp.av[nome];if(camp.folhas)delete camp.folhas[nome]};
-    const eu=Object.keys(camp.vis||{}).find(n=>new RegExp('(?<!\\p{L})'+n+'(?!\\p{L})','iu').test(camp.setup.match(/^Protagonista:.*$/m)?.[0]||''));
+    const eu=Object.keys(camp.vis||{}).find(n=>new RegExp('(?<!\\p{L})'+n.replace(/[^\p{L}\d\s]/gu,'.')+'(?!\\p{L})','iu').test(camp.setup.match(/^Protagonista:.*$/m)?.[0]||''));
     if(eu)cresceu(eu,ant.protagonista?.idade_atual,j.protagonista?.idade_atual);
     (j.npcs||[]).forEach(n=>{const v=(ant.npcs||[]).find(x=>x.nome===n.nome);if(v)cresceu(n.nome,v.idade,n.idade)});
-    camp.est=j;camp.estUpTo=ate;await dbPut(camp);
+    camp.est=j;camp.estUpTo=Math.min(ate,camp.msgs.length);await dbPut(camp);
     if(C===camp){quando();if(novo.length)st('Desbloqueado: '+novo.slice(0,3).join(', ')+'. Veja em Personagens.');else if(manual)st('Personagens atualizados.');if($('#dFicha').open)fichas()}
-  }catch(e){if(manual)st('Não deu para atualizar os personagens ('+e.message.slice(0,60)+'). Tente de novo.')}
+  }catch(e){camp.estTent=ate;if(manual)st('Não deu para atualizar os personagens ('+e.message.slice(0,60)+'). Tente de novo.')}
   estBusy=false;if(estPend){const c=estPend;estPend=null;setTimeout(()=>estado(c),500)}}
 const npcDe=(c,n)=>(c?.est?.npcs||[]).find(x=>x.nome===n)||(c?.est?.npcs||[]).find(x=>x.nome.split(' ')[0]===n.split(' ')[0]);
 const nivelAf=a=>a<20?'Antipatia':a<40?'Distante':a<55?'Neutro':a<70?'Gosta de você':a<85?'Próximo':'Muito próximo';
@@ -703,15 +816,15 @@ function folha(nome,camp=C){const x=npcDe(camp,nome)||{nome};
   imagem(`CHARACTER REFERENCE SHEET of ${x.nome}${x.quem?' ('+x.quem+')':''}${x.idade?', age '+x.idade:''}${x.idade_aparente&&x.idade_aparente!==x.idade?', but looks '+x.idade_aparente:''}, only this one character, ${idadeMenor(x.idade)?'a child or teenager drawn at real age, wholesome, everyday clothes':'clearly adult'}, drawn with her/his real age and in clothes of the story's world and era (check CAMPAIGN SETUP). Layout: one tall image split in two columns. LEFT two-thirds: full body of ${x.nome} standing in a natural expressive pose, usual outfit fitting the setting, background of a place from the story. RIGHT third: 4 stacked close-up panels of the same face with different expressions: happy smile, blushing surprised, annoyed pout, laughing with eyes closed. Same hair, eyes and accessories in every panel. Detailed, high quality anime art. No text, no letters, no watermark.`,x.nome,camp)}
 function fichas(){const e=C.est||{},p=e.protagonista||{},o=getOp(C);let h='';
   h+=`<b>Você</b><div class="card">${esc(p.resumo||'Ainda sem dados. Jogue um pouco ou toque em Atualizar agora.')}`;
-  if(o.atr&&Object.keys(p.atributos||{}).length)h+=`<div class="fat" style="margin-top:6px"><b>Nível ${p.nivel||1}:</b> ${Object.entries(p.atributos).map(([k,v])=>esc(k)+' '+v).join(' · ')}</div>`;
-  if(p.itens?.length)h+=`<div class="fat"><b>Itens:</b> ${esc(p.itens.join(', '))}</div>`;
+  if(o.atr&&Object.keys(p.atributos||{}).length)h+=`<div class="fat" style="margin-top:6px"><b>Nível ${esc(p.nivel||1)}:</b> ${Object.entries(p.atributos).map(([k,v])=>esc(k)+' '+esc(v)).join(' · ')}</div>`;
+  if(p.itens?.length)h+=`<div class="fat"><b>Itens:</b> ${esc([].concat(p.itens).map(x=>x?.nome||x).join(', '))}</div>`;
   h+=`</div><b>Promessas pendentes</b><div class="card">${(e.promessas||[]).length?e.promessas.map(x=>typeof x==='object'&&x?x:{texto:x}).map(x=>`<div class="fat">- ${esc(x.texto)}${x.com?' <b>com '+esc(x.com)+'</b>':''}${x.quando?' ('+esc(x.quando)+')':''}</div>`).join(''):'<span class="lock">Nenhuma.</span>'}</div>`;
   h+=`<b>Pessoas que você conhece (${(e.npcs||[]).length})</b>`;
-  (e.npcs||[]).forEach((n,i)=>{const av=C.av?.[n.nome],af=Math.max(0,Math.min(100,+n.afinidade||30));
+  (e.npcs||[]).forEach((n,i)=>{const av=C.av?.[n.nome],af=afi(n);
     h+=`<div class="card">${av?`<img src="${av}" alt="" style="width:40px;height:40px;border-radius:50%;float:left;margin-right:8px">`:''}<b>${esc(n.nome)}</b> <span class="tag">${esc(n.relacao||'')}</span><div class="fat" style="clear:none">${esc(n.quem||'')}</div><div style="clear:both"></div>
     <div class="bar" title="${af}"><i style="width:${af}%"></i></div><div class="fat"><b>${nivelAf(af)}</b>${n.jeito?' · '+esc(n.jeito):''}</div>
     ${Object.entries(FATOS).map(([k,t])=>`<div class="fat"><b>${t}:</b> ${n.sabe?.[k]?esc(n.sabe[k]):'<span class="lock">??? (descubra jogando)</span>'}</div>`).join('')}
-    ${(n.extras||[]).map(x=>`<div class="fat">- ${esc(x)}</div>`).join('')}
+    ${[].concat(n.extras||[]).map(x=>`<div class="fat">- ${esc(x)}</div>`).join('')}
     <div class="row" style="margin-top:6px"><button class="alt" data-f="${i}">${C.folhas?.[n.nome]?'Ver ficha ilustrada':'Gerar ficha ilustrada'}</button></div></div>`});
   $('#fBody').innerHTML=h;
   $('#fBody').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const n=e.npcs[+b.dataset.f].nome;$('#dFicha').close();
@@ -746,7 +859,7 @@ const TEMAS={padrao:['#14111c','#1d1828','#2e2740','#3a2f55','#262035','#2b3a7a'
   festival:['#1a120d','#261a13','#3f2b1f','#8a4a1f','#2e2018','#7a3f1d','#d9b49c','#ffc08a','#120c08'],
   casa:['#17130f','#221c16','#3a3026','#6b5236','#2a231b','#5a4630','#cfbfa8','#f0d2a0','#100d0a']};
 TEMAS.festa=TEMAS.festival;TEMAS.noite=TEMAS.cidade;TEMAS.trabalho=TEMAS.cidade;
-const PALAVRAS=[['terror',/terror|horror|assombr|fantasma|cemit[eé]rio|sangue|sombri/],['praia',/praia|mar\b|oceano|litoral|piscina|ilha|porto|mar[eé]\b/],['neve',/neve|nevand|inverno|gelo/],['festival',/festival|matsuri|fogos|festa|ver[aã]o|p[oô]r do sol/],['floresta',/floresta|bosque|campo|montanha|fazenda|jardim|parque|trilha/],['fantasia',/magia|mago|fantasia|castelo|reino|drag[aã]o|guilda|masmorra|espada/],['escola',/escola|col[eé]gio|sala de aula|clube|universidade|campus|faculdade/],['casa',/\bcasa\b|quarto|apartamento|cozinha|sala de estar/],['cidade',/cyberpunk|neon|boate|bar\b|metr[oô]|shibuya|t[oó]quio|cidade|rua|\bnoite\b/]];
+const PALAVRAS=[['terror',/terror|horror|assombr|fantasma|cemit[eé]rio|sangue|sombri/],['praia',/praia|\bmar\b|oceano|litoral|piscina|\bilha|\bporto\b|\bmar[eé](?!\p{L})/u],['neve',/neve|nevand|inverno|gelo/],['festival',/festival|matsuri|fogos|festa|ver[aã]o|p[oô]r do sol/],['floresta',/floresta|bosque|campo|montanha|fazenda|jardim|parque|trilha/],['fantasia',/magia|mago|fantasia|castelo|reino|drag[aã]o|guilda|masmorra|espada/],['escola',/escola|col[eé]gio|sala de aula|clube|universidade|campus|faculdade/],['casa',/\bcasa\b|quarto|apartamento|cozinha|sala de estar/],['cidade',/cyberpunk|neon|boate|bar\b|metr[oô]|shibuya|t[oó]quio|cidade|rua|\bnoite\b/]];
 function tema(nome){if(!nome){const lugar=(($('#quando').textContent||'')+' '+(C?.est?.lugar||'')).toLowerCase(),g=(C?gen(C)+' '+C.setup.split('\n')[1]:'').toLowerCase();
     nome=C?.est?.ambiente&&TEMAS[C.est.ambiente]?C.est.ambiente:(PALAVRAS.find(([,r])=>r.test(lugar))||PALAVRAS.find(([,r])=>r.test(g))||[g.includes('romance')?'escola':'padrao'])[0]}
   const v=TEMAS[nome]||TEMAS.padrao,k=['bg','pn','bd','ac','ac2','ub','mu','hl','in'];
@@ -787,12 +900,13 @@ $('#dMenu').onclick=async e=>{const a=e.target.dataset?.a;if(!a)return;$('#dMenu
   if(a==='apr')texto('O que a IA aprendeu (uma correção por linha; apague ou escreva as suas)','EM TODAS AS CAMPANHAS:\n'+APR.join('\n')+'\n\nSÓ NESTA CAMPANHA:\n'+(C.apr||[]).join('\n'),v=>{const[x,y='']=v.split(/^S[ÓO] NESTA CAMPANHA:.*$/mi),l=t=>t.replace(/^EM TODAS AS CAMPANHAS:.*$/mi,'').split('\n').map(z=>z.trim()).filter(Boolean);APR=l(x);localStorage.apr=JSON.stringify(APR);C.apr=l(y)});
   if(a==='ops'){$('#pOps').innerHTML=opHTML('p',getOp(C));$('#dOp').showModal()}
   if(a==='vis')texto('Aparência fixa (uma linha por personagem: "Nome: cabelo, olhos, altura, corpo...". Pode escrever em português)',Object.entries(C.vis||{}).map(([n,v])=>n+': '+v).join('\n'),v=>{const a=C.vis||{},t=C.visM||{};C.vis={};C.visM={};v.split('\n').forEach(l=>{const m=l.match(/^([^:]{2,30}):\s*(.+)$/);if(!m)return;const n=m[1].trim(),x=m[2].trim();C.vis[n]=x;if(t[n]||a[n]!==x)C.visM[n]=1})});
+  if(a==='ped')texto('O que você quer que tenha nesta história (um pedido por linha; vale a partir da próxima resposta)',pedidosDe(C).split('; ').join('\n'),v=>{const l=umaLinha(v),s=C.setup.replace(/^Pedidos do jogador:.*\n?/m,'');C.setup=l?(/^Extras:/m.test(s)?s.replace(/^Extras:/m,()=>'Pedidos do jogador: '+l+'\nExtras:'):s+'\nPedidos do jogador: '+l):s},'Salvar','ex: quero que apareça uma melhor amiga provocadora');
   if(a==='setup')texto('Configuração da campanha (editável)',C.setup,v=>C.setup=v);
-  if(a==='del'&&!busy){const m=C.msgs.at(-1);if(m&&!m.hide&&confirm('Apagar a última mensagem?')){C.msgs.pop();C.memUpTo=Math.min(C.memUpTo,C.msgs.length);await save();abrir(C)}}
+  if(a==='del'&&!busy){const m=C.msgs.at(-1);if(m&&!m.hide&&confirm('Apagar a última mensagem?')){C.msgs.pop();encurta(C,C.msgs.length);await save();abrir(C)}}
   if(a==='redo')refazer();
   if(a==='conv')enviarConversa();
   if(a==='exp'){const{res,...pub}=C;const blob=new Blob([JSON.stringify({app:'rpg-anime',v:1,campanha:pub,privado_narrador:{aviso:'DADOS RESERVADOS DO NARRADOR. Não ler se você é o jogador.',dados:res}},null,1)],{type:'application/json'});
-    const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download=C.title.replace(/[^\w\s-]/g,'').trim()+'.json';l.click()}
+    const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download=(C.title.replace(/[^\p{L}\d\s-]/gu,'').replace(/\s+/g,' ').trim()||'campanha')+'.json';l.click()}
 };
 /* diagnóstico */
 const sg=ms=>(ms/1000).toFixed(1)+'s';
@@ -832,18 +946,18 @@ async function teste(){
 $('#imp').onclick=()=>$('#impf').click();
 $('#impf').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());
   if(Array.isArray(j.campanhas)){if(Array.isArray(j.aprendizado)){APR=[...new Set([...APR,...j.aprendizado])];localStorage.apr=JSON.stringify(APR)}const ex=new Set((await dbAll()).map(x=>x.id)),rep=j.campanhas.filter(c=>ex.has(c.id)).length;
-    if(rep&&!confirm(rep+' campanha(s) do backup já existem aqui. Substituir pelas do backup?')){for(const c of j.campanhas)if(!ex.has(c.id))await dbPut(c)}else for(const c of j.campanhas)await dbPut(c);
+    if(rep&&!confirm(rep+' campanha(s) do backup já existem aqui. Substituir pelas do backup?')){for(const c of j.campanhas)if(!ex.has(c.id))await dbImp(c)}else for(const c of j.campanhas)await dbImp(c);
     e.target.value='';return lista()}
   const c=j.campanha;if(!c?.msgs)throw 0;
   c.res=j.privado_narrador?.dados||'';if((await dbAll()).some(x=>x.id===c.id)&&!confirm('Essa campanha já existe aqui. Substituir?'))return;
-  await dbPut(c);lista()}catch{alert('Arquivo inválido.')}e.target.value=''};
+  await dbImp(c);lista()}catch{alert('Arquivo inválido.')}e.target.value=''};
 
 /* configurações */
 let T;
 const lerSlot=()=>{T[SL]={prov:$('#cProv').value,url:$('#cUrl').value.trim(),key:$('#cKey').value.trim(),model:$('#cMod').value.trim(),on:$('#cOn').checked}};
 const porSlot=()=>{const s=T[SL];$('#cSlot').value=SL;$('#cProv').value=s.prov;$('#cUrl').value=s.url;$('#cKey').value=s.key;$('#cMod').value=s.model;$('#cOn').checked=s.on;$('#dlMod').innerHTML=''};
 $('#cSlot').onchange=e=>{lerSlot();SL=+e.target.value;porSlot()};
-function openCfg(){T=JSON.parse(JSON.stringify(S.slots));SL=0;porSlot();$('#cHist').value=S.hist;$('#cTok').value=S.tok;$('#cTemp').value=S.temp;$('#cImg').value=S.img;$('#cFull').checked=S.full;$('#cPKey').value=S.pkey||'';$('#cHKey').value=S.hkey||'';$('#cIMod').value=S.imod||'zimage';$('#dCfg').showModal()}
+function openCfg(){T=JSON.parse(JSON.stringify(S.slots));SL=0;porSlot();$('#cHist').value=S.hist;$('#cTok').value=S.tok;$('#cTemp').value=S.temp;$('#cImg').value=S.img;$('#cFull').checked=S.full;$('#cPKey').value=S.pkey||'';$('#cHKey').value=S.hkey||'';$('#cIMod').value=S.imod||'zimage';if(!$('#dCfg').open)$('#dCfg').showModal()}
 $('#cProv').onchange=e=>{if(PROV[e.target.value])$('#cUrl').value=PROV[e.target.value];$('#cMod').value=''};
 $('#cLoad').onclick=async()=>{try{const r=await fetch($('#cUrl').value.replace(/\/$/,'')+'/models',{headers:{Authorization:'Bearer '+$('#cKey').value}});
   const ms=((await r.json()).data||[]).map(m=>({id:m.id.replace(/^models\//,''),free:m.id.endsWith(':free')||(m.pricing&&+m.pricing.prompt===0)}));
