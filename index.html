@@ -63,7 +63,7 @@ body,header,#inp,.card,dialog,button,.m.user{transition:background-color .8s,bor
   <div class="row" style="margin-bottom:10px"><input id="busca" type="search" name="rpg-busca-campanhas" autocomplete="off" data-lpignore="true" placeholder="Buscar campanha..."><select id="ordem" style="flex:0 0 40%"><option value="upd">Mais recentes</option><option value="nome">Nome (A-Z)</option><option value="tipo">Tipo/gênero</option></select></div>
   <datalist id="dlPastas"></datalist>
   <div id="lista"></div>
-  <div class="row"><button class="alt" id="bkTudo">Backup de tudo</button><button class="alt" id="imp">Importar (.json)</button></div>
+  <div class="row" style="flex-wrap:wrap"><button id="ias" style="flex:1 0 100%">Minhas IAs</button><button class="alt" id="bkTudo">Backup de tudo</button><button class="alt" id="imp">Importar (.json)</button></div>
   <input type="file" id="impf" accept=".json,application/json" hidden>
 </main>
 
@@ -108,19 +108,25 @@ body,header,#inp,.card,dialog,button,.m.user{transition:background-color .8s,bor
   </div>
   <button data-a="diag">Diagnóstico (tempos e uso)</button>
   <button data-a="teste">Testar velocidade agora</button>
-  <button data-a="cfg">Configurações da IA</button>
+  <button data-a="cfg">Minhas IAs</button>
   <button class="alt" data-a="x">Fechar</button>
 </div></dialog>
 
+<dialog id="dFac"><b style="font-size:18px">Minhas IAs</b>
+  <div class="fat" style="margin:4px 0 10px">Só cole as chaves. Quando uma IA acaba ou cai, o app passa para a próxima sozinho, nesta ordem.</div>
+  <div id="facL"></div>
+  <button id="facOk" style="width:100%;padding:13px;font-size:16px">Salvar e testar tudo</button>
+  <div class="row" style="margin-top:10px"><button class="alt" id="facAv">Avançado</button><button class="alt" data-x>Fechar</button></div></dialog>
+
 <dialog id="dCfg">
-  <b>Configurações da IA</b>
+  <b>Configurações da IA (avançado)</b>
   <label>Perfil (o 1 é o principal; os outros só entram quando ele bater o limite)</label>
   <div class="row"><select id="cSlot"><option value="0">Perfil 1 (principal)</option><option value="1">Perfil 2 (reserva)</option><option value="2">Perfil 3 (reserva)</option><option value="3">Perfil 4 (reserva)</option><option value="4">Perfil 5 (reserva)</option></select>
   <label style="flex:0 0 auto;margin:0"><input type="checkbox" id="cOn" style="width:auto"> Ativo</label></div>
   <label>AI Horde: IA grátis sem cota diária e sem cadastro. Roda no computador de voluntários, que podem ver o texto enviado: não coloque dados pessoais.</label>
   <select id="cHorde"><option value="">Desligada</option><option value="fim">Usar quando a cota das outras acabar</option><option value="antes">Usar primeiro (guarda a cota das outras)</option></select>
   <label>Provedor</label>
-  <select id="cProv"><option value="openrouter">OpenRouter (grátis ou crédito pré-pago)</option><option value="chutes">Chutes (assinatura barata)</option><option value="groq">Groq (grátis, muito rápido)</option><option value="cerebras">Cerebras (grátis, muito rápido)</option><option value="mistral">Mistral (grátis)</option><option value="gemini">Google Gemini (grátis, censura +18)</option><option value="horde">AI Horde (grátis, sem cota diária, sem chave)</option><option value="custom">Outro (compatível OpenAI)</option></select>
+  <select id="cProv"><option value="openrouter">OpenRouter (grátis ou crédito pré-pago)</option><option value="chutes">Chutes (assinatura barata)</option><option value="groq">Groq (grátis, muito rápido)</option><option value="cerebras">Cerebras (grátis, muito rápido)</option><option value="mistral">Mistral (grátis)</option><option value="gemini">Google Gemini (grátis, censura +18)</option><option value="horde">AI Horde (grátis, sem cota diária, sem chave)</option><option value="cohere">Cohere (grátis, 1.000 por mês)</option><option value="custom">Outro (compatível OpenAI)</option></select>
   <label>Endereço da API</label><input id="cUrl" name="rpg-api-url" autocomplete="off">
   <label>Chave da API (fica só neste aparelho)</label><input id="cKey" type="password" name="rpg-api-key" autocomplete="new-password" data-lpignore="true">
   <label>Modelo</label><div class="row"><input id="cMod" list="dlMod"><button class="alt" id="cLoad" style="flex:0 0 auto">Listar</button></div>
@@ -146,7 +152,7 @@ body,header,#inp,.card,dialog,button,.m.user{transition:background-color .8s,bor
 
 <script>
 const $=s=>document.querySelector(s);
-const PROV={openrouter:'https://openrouter.ai/api/v1',groq:'https://api.groq.com/openai/v1',chutes:'https://llm.chutes.ai/v1',cerebras:'https://api.cerebras.ai/v1',mistral:'https://api.mistral.ai/v1',gemini:'https://generativelanguage.googleapis.com/v1beta/openai',horde:'https://oai.aihorde.net/v1',custom:''};
+const PROV={openrouter:'https://openrouter.ai/api/v1',groq:'https://api.groq.com/openai/v1',chutes:'https://llm.chutes.ai/v1',cerebras:'https://api.cerebras.ai/v1',mistral:'https://api.mistral.ai/v1',gemini:'https://generativelanguage.googleapis.com/v1beta/openai',horde:'https://oai.aihorde.net/v1',cohere:'https://api.cohere.ai/compatibility/v1',custom:''};
 const S=Object.assign({prov:'openrouter',url:PROV.openrouter,key:'',model:'',hist:24,tok:800,temp:0.7,img:'768x1024',full:false},JSON.parse(localStorage.cfg||'{}'));
 let C=null,busy=false,imgBusy=false,FULL='',LAST='',SL=0;
 if(!S.imgV){S.imgV=2;if(!S.imod||S.imod==='flux')S.imod='zimage';if(localStorage.cfg)localStorage.cfg=JSON.stringify(S)}
@@ -321,10 +327,10 @@ async function llm(msgs,o={}){
 }
 /* limite por minuto: quanto tempo esperar (segundos) */
 const espera=t=>{if(!/ 429|rate.?limit/i.test(t)||/per.day|TPD|RPD|daily/i.test(t))return 0;const m=t.match(/try again in (?:(\d+)m)?([\d.]+)s/i);return m?(+m[1]||0)*60+ +m[2]:/per.min|TPM|RPM/i.test(t)?20:/upstream|temporar|provider returned|overload|retry/i.test(t)?8:0};
-const amigavel=t=>/ 429|rate.?limit/i.test(t)?(/per.day|TPD|RPD|daily/i.test(t)?'a cota grátis de HOJE desse modelo acabou.'+(/VOLTA:(\d+)/.test(t)?' Ela volta às '+new Date(+t.match(/VOLTA:(\d+)/)[1]).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.':'')+' Para continuar agora, cadastre outro modelo ou provedor no Perfil 2 em Configurações da IA.':'a IA grátis está lotada agora. Espere um minuto e toque em Tentar de novo.')
-  :/ 40[13]/.test(t)?'chave da IA recusada. Confira a chave em Configurações da IA.':/ 402|credit|saldo/i.test(t)?'sem crédito nesse provedor.':/ 404/.test(t)&&!/provider returned/i.test(t)?'o provedor não encontrou esse modelo. Confira o nome do modelo em Configurações da IA.':/ 404| 5\d\d|provider returned/i.test(t)?'o servidor dessa IA está fora do ar agora. Não é o app nem a sua chave: espere um pouco e toque em Tentar de novo, ou cadastre outra IA no Perfil 2 em Configurações da IA.':t.slice(0,160);
+const amigavel=t=>/ 429|rate.?limit/i.test(t)?(/per.day|TPD|RPD|daily/i.test(t)?'a cota grátis de HOJE desse modelo acabou.'+(/VOLTA:(\d+)/.test(t)?' Ela volta às '+new Date(+t.match(/VOLTA:(\d+)/)[1]).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.':'')+' Para continuar agora, ligue outra IA em Minhas IAs.':'a IA grátis está lotada agora. Espere um minuto e toque em Tentar de novo.')
+  :/ 40[13]/.test(t)?'chave da IA recusada. Confira a chave em Minhas IAs.':/ 402|credit|saldo/i.test(t)?'sem crédito nesse provedor.':/ 404/.test(t)&&!/provider returned/i.test(t)?'o provedor não encontrou esse modelo. Confira o nome do modelo em Minhas IAs, botão Avançado.':/ 404| 5\d\d|provider returned/i.test(t)?'o servidor dessa IA está fora do ar agora. Não é o app nem a sua chave: espere um pouco e toque em Tentar de novo, ou ligue outra IA em Minhas IAs.':t.slice(0,160);
 /* modelos que "pensam" escondido gastam o limite e devolvem vazio: pede pensamento curto */
-const raciocina=sl=>/gpt-oss|deepseek-r1|qwen3|nemotron|thinking|reason/i.test(sl.model);
+const raciocina=sl=>/command-a|gemma-4|gpt-oss|deepseek-r1|qwen3|nemotron|thinking|reason/i.test(sl.model);
 /* pensou tanto que voltou vazio: a 2ª tentativa vai com pensamento limitado e a 3ª sem pensar (sem pensar ela escreve bem pior, então é só o último recurso) */
 const pensaDemais=sl=>D.slice(-60).filter(d=>d.erro==='resposta vazia'&&(d.mod||'').includes('('+sl.model+')')).length>=2;
 const pensar=(sl,tipo)=>{if(/nemotron/i.test(sl.model)&&sl.prov==='openrouter'){if(tipo==='sem')return{reasoning:{enabled:false}};if(tipo==='leve'||!/ultra/i.test(sl.model)||pensaDemais(sl))return{reasoning:{max_tokens:1000,exclude:true}}}const ef=tipo==='resposta'?'medium':'low';return /gpt-oss/i.test(sl.model)?(sl.prov==='openrouter'?{reasoning:{effort:ef,exclude:true}}:{reasoning_effort:ef})
@@ -335,7 +341,7 @@ const falhaIA=x=>{const t=' '+(x.code||'')+' '+(x.message||'erro');return Object
 const RESERVA='nvidia/nemotron-3.5-lightning:free',temReserva=s=>s?.prov==='openrouter'&&/nemotron-3-ultra.*:free$/i.test(s.model);
 const caiu=i=>COOL['c'+i]>Date.now();let AVISOU=false;
 /* erro final: diz o que houve com CADA IA tentada e se a reserva está desligada ou sem chave */
-const motivo=errs=>{const curto=t=>amigavel(t).replace(/ (Para continuar agora|Não é o app)[\s\S]*$/,''),falta=S.slots.map((s,i)=>i&&s.model&&(!s.key?' O Perfil '+(i+1)+' está sem a chave.':!s.on?' O Perfil '+(i+1)+' está desligado: marque "Ativo" em Configurações da IA.':'')||'').join('');
+const motivo=errs=>{const curto=t=>amigavel(t).replace(/ (Para continuar agora|Não é o app)[\s\S]*$/,''),falta=S.slots.map((s,i)=>i&&s.model&&(!s.key?' O Perfil '+(i+1)+' está sem a chave.':!s.on?' O Perfil '+(i+1)+' está desligado: marque "Ativo" em Minhas IAs, botão Avançado.':'')||'').join('');
   return(errs.length<2?amigavel(errs[0]?.[1]||'erro'):'nenhuma IA respondeu agora.\n'+errs.map(([m,t])=>m.split('/').pop()+': '+curto(t)).join('\n'))+(falta&&'\n'+falta.trim())};
 const marcaQueda=i=>{COOL['c'+i]=Date.now()+600000;localStorage.cool=JSON.stringify(COOL)};
 /* AI Horde: um pedido por vez, espera a vez quando está cheia e troca de modelo se ninguém estiver rodando o pedido */
@@ -352,7 +358,7 @@ async function pedeHorde(sl,corpo,signal){const vez=filaH;let solta;filaH=new Pr
   finally{setTimeout(solta,1200)}}
 async function llm0(msgs,o={}){
   const ok=S.slots.map((s,i)=>[s,i]).filter(([s])=>s.on&&s.key&&s.model);
-  if(!ok.length&&!S.horde){openCfg();throw new Error('Configure pelo menos um perfil de IA com chave e modelo.')}
+  if(!ok.length&&!S.horde){facil();throw new Error('Ligue a AI Horde ou cole uma chave em Minhas IAs.')}
   const now=Date.now(),para=i=>COOL[i]>now||caiu(i),aut=ok.some(([s])=>s.model===RESERVA)?[]:ok.filter(([s])=>temReserva(s)).slice(0,1).map(([s,i])=>[{...s,model:RESERVA,de:i},'a'+i]);
   const hd=S.horde&&!ok.some(([s])=>s.prov==='horde')?[[slotHorde(),'h']]:[];
   const ord=[...(S.horde==='antes'?hd:[]),...ok.filter(([,i])=>!para(i)),...aut,...(S.horde==='antes'?[]:hd),...ok.filter(([,i])=>para(i))];
@@ -643,7 +649,7 @@ async function refazer(){if(busy)return;const ms=C.msgs,u=ms.findLastIndex(m=>m.
 function semResposta(txt){$('#semResp')?.remove();const d=document.createElement('div');d.id='semResp';d.className='m note';d.textContent=txt;
   const b=document.createElement('button');b.type='button';b.textContent='Tentar de novo';b.style='display:block;margin-top:8px';b.onclick=()=>refazer();d.append(b);
   if(!S.horde&&/cota|fora do ar|lotada|nenhuma IA/.test(txt)){const h=document.createElement('button');h.type='button';h.textContent='Continuar pela AI Horde (sem cota)';h.style='display:block;margin-top:8px';
-    h.onclick=()=>{if(!confirm('A AI Horde é grátis, sem cota diária e sem cadastro. Ela roda no computador de voluntários, que podem ver o texto da história. Não escreva dados pessoais.\n\nLigar a AI Horde quando a cota das outras acabar? (dá para desligar em Configurações da IA)'))return;S.horde='fim';localStorage.cfg=JSON.stringify(S);refazer()};d.append(h)}
+    h.onclick=()=>{if(!confirm('A AI Horde é grátis, sem cota diária e sem cadastro. Ela roda no computador de voluntários, que podem ver o texto da história. Não escreva dados pessoais.\n\nLigar a AI Horde quando a cota das outras acabar? (dá para desligar em Minhas IAs)'))return;S.horde='fim';localStorage.cfg=JSON.stringify(S);refazer()};d.append(h)}
   $('#log').append(d);rolar()}
 /* conferência do app: a IA não pode escrever falas do protagonista nem repetir a resposta anterior */
 const nomeProt=c=>(c.setup.match(/^Protagonista:\s*(\p{Lu}[\p{L}'-]+)/mu)||[])[1]||'';
@@ -999,7 +1005,7 @@ $('#mn').onclick=()=>$('#dMenu').showModal();
 document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 function texto(tit,val,onSave,bt,ph){$('#tTit').textContent=tit;$('#tSave').textContent=bt||'Salvar';$('#tArea').placeholder=ph||'';$('#tArea').value=val;$('#tSave').onclick=async()=>{onSave($('#tArea').value);await save();$('#dTxt').close()};$('#dTxt').showModal()}
 $('#dMenu').onclick=async e=>{const a=e.target.dataset?.a;if(!a)return;$('#dMenu').close();
-  if(a==='cfg')openCfg();
+  if(a==='cfg')facil();
   if(a==='diag')diag();
   if(a==='teste')teste();
   if(a==='img')imagem();
@@ -1038,7 +1044,7 @@ async function diag(){
   if(ult.some(d=>/429/.test(d.erro||'')))dicas.push('Erro 429 = limite grátis atingido. Espere ou troque de modelo/provedor.');
   if(ult.some(d=>/40[13]/.test(d.erro||'')))dicas.push('Erro 401/403 = chave errada ou sem permissão.');
   if(ult.some(d=>/content|safety|policy|moderat/i.test(d.erro||'')))dicas.push('Bloqueio de conteúdo: esse modelo tem censura. Use um modelo sem censura.');
-  if(D.some(d=>d.tipo==='imagem (download)'&&d.erro))dicas.push(S.pkey?'Imagens falhando: veja o erro acima (chave recusada ou sem saldo no Pollinations).':'Imagens falhando: o Pollinations agora pede chave. Crie em enter.pollinations.ai/keys e cole em Configurações da IA.');
+  if(D.some(d=>d.tipo==='imagem (download)'&&d.erro))dicas.push(S.pkey?'Imagens falhando: veja o erro acima (chave recusada ou sem saldo no Pollinations).':'Imagens falhando: o Pollinations agora pede chave. Crie em enter.pollinations.ai/keys e cole em Minhas IAs, botão Avançado.');
   L.push('DICAS:',...(dicas.length?dicas.map(d=>'- '+d):['- Nada de errado encontrado.']),'');
   if(C&&!$('#play').hidden){const n=C.msgs.filter((m,i)=>i>=C.memUpTo&&narr(m)).length;
     L.push('CAMPANHA ATUAL: '+C.msgs.length+' mensagens, '+C.msgs.filter(m=>m.r==='img').length+' imagens','  memória: '+C.pub.length+' letras visíveis + '+C.res.length+' letras privadas','  mensagens ainda fora da memória: '+n+' (salva sozinha a cada 20)','  contexto da próxima resposta: ~'+Math.round(JSON.stringify(await ctx()).length/4)+' tokens','')}
@@ -1064,6 +1070,40 @@ $('#impf').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].tex
   c.res=j.privado_narrador?.dados||'';if((await dbAll()).some(x=>x.id===c.id)&&!confirm('Essa campanha já existe aqui. Substituir?'))return;
   await dbImp(c);lista()}catch{alert('Arquivo inválido.')}e.target.value=''};
 
+/* ---------- Minhas IAs: tela fácil. Um campo por serviço; modelo, endereço e ordem o app resolve ---------- */
+const FAC=[{k:'openrouter',n:'OpenRouter',cota:'Cerca de 50 respostas por dia',link:'https://openrouter.ai/settings/keys',mod:'nvidia/nemotron-3-ultra-550b-a55b:free'},
+  {k:'cohere',n:'Cohere',cota:'1.000 respostas por mês',link:'https://dashboard.cohere.com/api-keys',mod:'command-a-plus-05-2026',alt:/^command-a/},
+  {k:'gemini',n:'Google Gemini',cota:'Cota por dia. O Google pode ler as conversas, e pode recusar +18',link:'https://aistudio.google.com/apikey',mod:'gemma-4-31b-it',alt:/gemma-4/}];
+function facil(){const cs=k=>S.slots.find(x=>x.prov===k&&x.key)?.key||'';
+  $('#facL').innerHTML=`<div class="card"><label style="display:flex;align-items:center;gap:10px;margin:0;color:inherit;font-size:16px"><input type="checkbox" id="fh" style="width:22px;height:22px"${S.horde?' checked':''}> <span><b>1. AI Horde</b> (recomendada)</span></label><div class="fat">Sem limite por dia e sem chave: só marcar. Roda no computador de voluntários, que podem ver o texto. Não escreva dados pessoais na história.</div><div class="fat" id="sh"></div></div>`+
+   FAC.map((f,i)=>`<div class="card"><b style="font-size:16px">${i+2}. ${f.n}</b> <span class="tag">${cs(f.k)?'com chave':i?'opcional':'sem chave'}</span><div class="fat">${f.cota}</div>
+    <input id="f_${f.k}" type="password" name="rpg-k-${f.k}" autocomplete="new-password" data-lpignore="true" placeholder="Cole a chave aqui" aria-label="Chave ${f.n}" style="margin:6px 0">
+    <div class="row"><button type="button" class="alt" data-l="${i}">1. Pegar chave</button><button type="button" class="alt" data-c="${f.k}">2. Colar</button></div><div class="fat" id="s_${f.k}"></div></div>`).join('');
+  FAC.forEach(f=>$('#f_'+f.k).value=cs(f.k));
+  $('#facL').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>window.open(FAC[+b.dataset.l].link,'_blank','noopener'));
+  $('#facL').querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c;try{const t=(await navigator.clipboard.readText()).trim();if(!t||/\s/.test(t)||t.length<15)throw 0;$('#f_'+k).value=t;$('#s_'+k).textContent='Chave colada. Agora toque em Salvar e testar tudo.'}catch{$('#s_'+k).textContent='Não achei uma chave copiada. Copie a chave no site, ou segure o dedo no campo e toque em Colar.'}});
+  $('#facOk').textContent='Salvar e testar tudo';if(!$('#dFac').open)$('#dFac').showModal()}
+/* monta os perfis na ordem da tela; o que foi feito no avançado continua, depois deles */
+function salvaFacil(){const base=k=>S.slots.filter(x=>x.prov===k&&x.model),novos=[],resto=S.slots.filter(x=>x.key&&x.model&&!FAC.some(f=>f.k===x.prov)&&x.prov!=='horde');
+  FAC.forEach(f=>{const key=$('#f_'+f.k).value.trim();if(!key)return;const v=base(f.k),l=v.length?v:[{model:f.mod}];
+    l.forEach((x,i)=>{if(i&&x.model===RESERVA)return;(i?resto:novos).push({prov:f.k,url:PROV[f.k],key,model:x.model,on:i?!!x.on:true})})});
+  const t=[...novos,...resto].slice(0,5);while(t.length<5)t.push({prov:'openrouter',url:PROV.openrouter,key:'',model:'',on:false});
+  S.slots=t;S.horde=$('#fh').checked?'antes':'';for(const k in COOL)delete COOL[k];localStorage.cool='{}';localStorage.cfg=JSON.stringify(S)}
+/* confere a chave sem gastar resposta: só pede a lista de modelos */
+async function testaFacil(f){const el=$('#s_'+f.k),sl=S.slots.find(x=>x.prov===f.k);if(!sl?.key){el.textContent='Sem chave: o app pula esta.';return}el.textContent='Testando...';
+  try{const r=await fetch(f.k==='openrouter'?PROV.openrouter+'/key':PROV[f.k]+'/models',{headers:{Authorization:'Bearer '+sl.key},signal:AbortSignal.timeout(20000)});
+    if([400,401,403].includes(r.status)){el.textContent='CHAVE RECUSADA. Copie de novo no site, inteira.';return}
+    if(r.status===429){el.textContent='Chave certa, mas a cota acabou por agora. O app usa a próxima.';return}
+    if(!r.ok){el.textContent='O site está com problema agora (erro '+r.status+'). O app usa a próxima.';return}
+    if(f.alt){const ids=((await r.json()).data||[]).map(m=>String(m.id).replace(/^models\//,''));if(ids.length&&!ids.includes(sl.model)){const n=ids.includes(f.mod)?f.mod:ids.find(x=>f.alt.test(x));if(!n){el.textContent='Chave certa, mas esta conta não tem o modelo que o app usa.';return}sl.model=n;localStorage.cfg=JSON.stringify(S)}}
+    el.textContent='PRONTA. A chave funciona.'}
+  catch(e){el.textContent=navigator.onLine===false?'Sem internet.':'Não consegui falar com o site agora. Tente de novo daqui a pouco.'}}
+async function testaHorde(){const el=$('#sh');if(!S.horde){el.textContent='Desligada.';return}el.textContent='Testando...';
+  try{const r=await fetch(PROV.horde+'/models',{headers:{Authorization:'Bearer 0000000000'},signal:AbortSignal.timeout(20000)}),ids=((await r.json()).data||[]).map(m=>m.id);el.textContent=HORDE.some(m=>ids.includes(m))?'PRONTA.':'Ligada, mas sem computador livre agora. O app usa a próxima.'}catch{el.textContent='Ligada, mas não respondeu agora. O app usa a próxima.'}}
+$('#ias').onclick=()=>facil();$('#facAv').onclick=()=>{$('#dFac').close();openCfg()};
+$('#facOk').onclick=async()=>{const b=$('#facOk');if(busy)return $('#sh').textContent='Espere a resposta da história terminar e toque de novo.';
+  if(!$('#fh').checked&&!FAC.some(f=>$('#f_'+f.k).value.trim()))return $('#sh').textContent='Marque a AI Horde ou cole pelo menos uma chave.';
+  salvaFacil();b.disabled=true;b.textContent='Testando...';await Promise.all([testaHorde(),...FAC.map(testaFacil)]);b.disabled=false;b.textContent='Salvo. Testar de novo'};
 /* configurações */
 let T;
 const lerSlot=()=>{T[SL]={prov:$('#cProv').value,url:$('#cUrl').value.trim(),key:$('#cKey').value.trim(),model:$('#cMod').value.trim(),on:$('#cOn').checked}};
@@ -1080,5 +1120,5 @@ $('#cSave').onclick=()=>{lerSlot();T[0].on=true;T.forEach((s,i)=>{if(!i||!s.mode
 
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
 delete localStorage.pin;
-show('home');if(!S.slots[0].key&&!S.horde)setTimeout(openCfg,300);
+show('home');if(!S.slots.some(x=>x.on&&x.key)&&!S.horde)setTimeout(facil,300);
 </script></body></html>
