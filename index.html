@@ -46,6 +46,8 @@ body,header,#inp,.card,dialog,button,.m.user{transition:background-color .8s,bor
 #acoes button{padding:6px 11px;font-size:13px;white-space:nowrap;flex:0 0 auto}
 .m.note{background:var(--pn);border:1px solid var(--bd);border-radius:12px;padding:10px 14px;font-style:italic;color:var(--mu)}
 .cel{display:block;background:var(--ac2);border:1px solid var(--bd);border-radius:14px 14px 14px 4px;padding:8px 12px;margin:4px 0;max-width:85%}
+.m.user .cel.eu{max-width:none;margin:0;padding:0;border:0;background:none}
+.m .ia{display:block;margin-top:6px}
 .cel.eu{background:var(--ub);border-radius:14px 14px 4px 14px;margin-left:auto}
 #celL{height:46vh;overflow:auto;display:flex;flex-direction:column;background:var(--in);border-radius:12px;padding:8px}#celL .cel{flex:0 0 auto;width:fit-content;white-space:pre-wrap;word-break:break-word}
 .rl{display:grid;grid-template-columns:82px 1fr 30px;gap:8px;align-items:center;font-size:13px}
@@ -85,7 +87,7 @@ body,header,#inp,.card,dialog,button,.m.user{transition:background-color .8s,bor
 
 <main id="play" hidden>
   <div id="log"></div><div id="st"></div>
-  <div id="acoes"><button type="button" class="alt" id="aCont">Continuar</button><button class="alt" type="button" id="aCorr">Corrigir</button><button type="button" class="alt" id="aPular">Pular tempo</button><button type="button" class="alt" id="aDado">Rolar d20</button><button type="button" class="alt" id="aIdeia">Ideias</button><button type="button" class="alt" id="aDia">Diário</button><button type="button" class="alt" id="aRom">Relação</button><button type="button" class="alt" id="aCel">Celular</button><button type="button" class="alt" id="aFicha">Personagens</button></div>
+  <div id="acoes"><button type="button" class="alt" id="aCont">Continuar</button><button class="alt" type="button" id="aCorr">Corrigir</button><button class="alt" type="button" id="aOutra">Outra IA</button><button type="button" class="alt" id="aPular">Pular tempo</button><button type="button" class="alt" id="aDado">Rolar d20</button><button type="button" class="alt" id="aIdeia">Ideias</button><button type="button" class="alt" id="aDia">Diário</button><button type="button" class="alt" id="aRom">Relação</button><button type="button" class="alt" id="aCel">Celular</button><button type="button" class="alt" id="aFicha">Personagens</button></div>
   <div id="sug" class="ideias" hidden></div>
   <form id="inp"><textarea id="txt" placeholder="Sua ação ou fala..."></textarea><button type="button" id="cam" class="alt" title="Gerar imagem da cena" aria-label="Gerar imagem da cena"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/></svg></button><button id="env">&#10148;</button></form>
 </main>
@@ -155,6 +157,8 @@ body,header,#inp,.card,dialog,button,.m.user{transition:background-color .8s,bor
   <div id="celL"></div><div id="celS" class="fat"></div>
   <form id="celF" class="row" style="margin-top:8px"><input id="celT" autocomplete="off" placeholder="Mensagem..." aria-label="Mensagem"><button style="flex:0 0 auto">Enviar</button></form>
   <button class="alt" data-x style="width:100%;margin-top:8px">Fechar</button></dialog>
+
+<dialog id="dIA"><b>Refazer a última resposta com qual IA?</b><div class="fat" style="margin:4px 0 8px">Gasta 1 da cota da IA escolhida. Se ela falhar, a resposta de agora continua.</div><div id="iaL" class="menu"></div><button class="alt" data-x style="width:100%;margin-top:6px">Fechar</button></dialog>
 
 <dialog id="dOp"><b>Opções da campanha</b><div id="pOps" class="ops"></div><div class="row" style="margin-top:12px"><button class="alt" data-x>Cancelar</button><button id="pSave">Salvar</button></div></dialog>
 
@@ -322,6 +326,13 @@ const clean=t=>t.replace(/<think>[\s\S]*?(<\/think>|$)/g,'').trim();
 const D=JSON.parse(localStorage.diag||'[]');
 function reg(e){D.push({mod:LAST,...e,em:Date.now()});while(D.length>100)D.shift();localStorage.diag=JSON.stringify(D)}
 let LASTI=null;
+/* nome curto da IA, mostrado em cada resposta */
+const nomeIA=sl=>{const m=sl.model||'',n=[[/qwen3\.8/i,'Qwen 3.8'],[/qwen4.*uncensored/i,'Qwen 4 Uncensored'],[/qwen4/i,'Qwen 4'],[/nemotron-3-ultra/i,'Nemotron Ultra'],[/lightning/i,'Nemotron Lightning'],[/command-a-plus/i,'Command A+'],[/gemma-4-31b/i,'Gemma 4 31B'],[/gemma-4-26b/i,'Gemma 4 26B']].find(x=>x[0].test(m));
+  return(n?n[1]:m.split('/').pop().replace(/:free$/,''))+', '+({horde:'AI Horde',openrouter:'OpenRouter',cohere:'Cohere',gemini:'Google',groq:'Groq'}[sl.prov]||'outro')};
+const iaTag=m=>m.r==='assistant'&&m.ia?`<small class="ia">${esc(m.ia)}</small>`:'';
+/* tudo o que está ligado, na ordem da tela Minhas IAs */
+const opcoesIA=()=>{const L=[],hd=S.horde?HORDE.map(m=>[{...slotHorde(),model:m,so:1},'h']):[],sl=S.slots.map((x,i)=>[x,i]).filter(([x])=>x.on&&x.key&&x.model).flatMap(([x,i])=>[[{...x,so:1},i],...(temReserva(x)?[[{...x,model:RESERVA,so:1},'x']]:[])]);
+  (S.horde==='fim'?[...sl,...hd]:[...hd,...sl]).forEach(o=>{const n=nomeIA(o[0]);if(!L.some(x=>x.n===n))L.push({n,o})});return L};
 async function llm(msgs,o={}){
   const t0=performance.now(),tipo=o.tipo||'resposta',ctxC=JSON.stringify(msgs).length;let ttft=0;o={...o,tipo};
   /* tudo chega em partes: memória e fichas são longas e estouravam o tempo quando vinham de uma vez só */
@@ -363,7 +374,7 @@ const HORDE=['Qwen/Qwen3.8-Flash-Next','koboldcpp/Qwen4-35B-A3B-Uncensored','Qwe
 const slotHorde=()=>({prov:'horde',url:PROV.horde,key:'0000000000',model:HORDE[0],final:true});
 let filaH=Promise.resolve(),AVISOUH=false;
 async function pedeHorde(sl,corpo,signal){const vez=filaH;let solta;filaH=new Promise(z=>solta=z);await vez;
-  try{const ms=[...new Set([sl.model,...HORDE])];let r,k=0;
+  try{const ms=sl.so?[sl.model]:[...new Set([sl.model,...HORDE])];let r,k=0;
     for(let n=0;n<8;n++){r=await fetch(PROV.horde+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+sl.key},signal,body:JSON.stringify({...corpo,model:ms[k]})});
       if(r.ok){sl.model=ms[k];return r}
       const t=await r.clone().text();
@@ -379,8 +390,9 @@ async function llm0(msgs,o={}){
   const now=Date.now(),para=i=>COOL[i]>now||caiu(i),aut=ok.some(([s])=>s.model===RESERVA)?[]:ok.filter(([s])=>temReserva(s)).slice(0,1).map(([s,i])=>[{...s,model:RESERVA,de:i},'a'+i]);
   const hd=S.horde&&!ok.some(([s])=>s.prov==='horde')?[[slotHorde(),'h']]:[];
   const ord=[...(S.horde==='antes'?hd:[]),...ok.filter(([,i])=>!para(i)),...aut,...(S.horde==='antes'?[]:hd),...ok.filter(([,i])=>para(i))];
+  if(o.so){ord.length=0;ord.push(o.so)}
   let r,err,cota,errs=[],passa=false,ac,to;const quedaIA=x=>{if((+x.code>=500||+x.code===404)&&typeof LASTI==='number')marcaQueda(LASTI);return falhaIA(x)};const vigia=ms=>{clearTimeout(to);to=setTimeout(()=>ac.abort(),ms)};
-  for(const[sl,i]of ord){const num=sl.final?'(AI Horde)':(sl.de??i)+1,H=sl.prov==='horde';if(sl.de!==undefined&&!caiu(sl.de)&&(o.tent||0)<2)continue;
+  for(const[sl,i]of ord){const num=sl.final?'(AI Horde)':i==='x'?'(reserva)':(sl.de??i)+1,H=sl.prov==='horde';if(sl.de!==undefined&&!caiu(sl.de)&&(o.tent||0)<2)continue;
     ac=new AbortController();vigia(120000);
     if(H)vigia(240000);
     try{r=H?await pedeHorde(sl,{messages:msgs,max_tokens:Math.min(3500,(o.max||+S.tok)+1200),temperature:o.temp??+S.temp,stream:!!o.onTok},ac.signal):await fetch(sl.url.replace(/\/$/,'')+'/chat/completions',{method:'POST',
@@ -388,7 +400,7 @@ async function llm0(msgs,o={}){
       signal:ac.signal,
       body:JSON.stringify({model:sl.model,messages:msgs,max_tokens:(o.max||+S.tok)+(raciocina(sl)?(o.tipo==='resposta'?2500:1500):0),temperature:o.temp??+S.temp,...(o.pen?{frequency_penalty:o.pen}:{}),stream:!!o.onTok,...(o.semP?{}:pensar(sl,o.leve>1?'sem':o.leve?'leve':o.tipo))})})}
     catch(e){clearTimeout(to);if(e.name==='AbortError'&&sl.de===undefined)marcaQueda(i);err=new Error('perfil '+num+(e.name==='AbortError'?': a IA demorou demais':': sem conexão'));passa=true;r=null;errs.push([sl.model,err.message]);continue}
-    if(r.ok){if(COOL[i]){delete COOL[i];localStorage.cool=JSON.stringify(COOL)}LAST='perfil '+num+' ('+sl.model+')';LASTI=i;if(H){if(!AVISOUH&&sl.final&&S.horde!=='antes'){AVISOUH=true;st('Usando a AI Horde (sem cota) por enquanto.');setTimeout(st,8000)}}else if(sl.de===undefined)AVISOU=false;else if(!AVISOU){AVISOU=true;st('O Nemotron Ultra está fora do ar. Usando o Lightning até ele voltar.');setTimeout(st,8000)}break}
+    if(r.ok){if(COOL[i]){delete COOL[i];localStorage.cool=JSON.stringify(COOL)}LAST='perfil '+num+' ('+sl.model+')';o.onIA?.(nomeIA(sl));LASTI=i;if(H){if(!AVISOUH&&sl.final&&S.horde!=='antes'){AVISOUH=true;st('Usando a AI Horde (sem cota) por enquanto.');setTimeout(st,8000)}}else if(sl.de===undefined)AVISOU=false;else if(!AVISOU){AVISOU=true;st('O Nemotron Ultra está fora do ar. Usando o Lightning até ele voltar.');setTimeout(st,8000)}break}
     const bruto=await r.text(),volta=/per.day|daily/i.test(bruto)&&+(bruto.match(/RateLimit-Reset"?\s*:\s*"?(\d{13})/i)?.[1]||0),t=bruto.slice(0,300)+(volta?' VOLTA:'+volta:'');err=new Error('perfil '+num+' '+r.status+': '+t);errs.push([sl.model,err.message]);if(/per.day|TPD|RPD|daily/i.test(t))cota=err;
     clearTimeout(to);if(r.status>=500||r.status===408||r.status===404&&(/provider returned/i.test(t)||temReserva(sl))){passa=true;if(sl.de===undefined&&!H)marcaQueda(i)}
     if(r.status===400&&/reason/i.test(t)&&!o.semP)return llm0(msgs,{...o,semP:true});
@@ -452,10 +464,10 @@ TEXTO:
 (a resposta reescrita)]`});
     /* a IA às vezes ignora o formato: aproveita a reescrita mesmo assim; se vier só a regra, pede a cena de novo já com a correção */
     const tirar=o=>{const x=(o.match(/TEXTO:\**\s*([\s\S]+)/i)?.[1]??o.replace(/^[^\n]*(ESCOPO|REGRA)\**:[^\n]*$/gim,'')).replace(/<<<|>>>/g,'').replace(/^\s*\(a resposta reescrita\)\s*/i,'').trim();return x.length>40?arrumar(x,{...camp,msgs:camp.msgs.slice(0,i)}):''};
-    const o=await llm(h,{tipo:'resposta'});let novo=tirar(o),reg=guardar(o);
+    let ia='';const o=await llm(h,{tipo:'resposta',onIA:n=>ia=n});let novo=tirar(o),reg=guardar(o);
     if(!reg&&!/ESCOPO:\s*\**\s*agora/i.test(o)&&q.length>8&&!aprTodas().includes(q.slice(0,240))){reg=q.slice(0,240);camp.apr=[...(camp.apr||[]),reg].slice(-25)}
-    if(!novo||novo===camp.msgs[i].t){const cx=await ctx(),k=cx.findLastIndex(m=>m.role==='assistant');if(k>0){cx.length=k;cx[k-1]={...cx[k-1],content:cx[k-1].content+'\n\n[CORREÇÃO DO JOGADOR, obrigatória nesta resposta: '+q+']'};novo=tirar(await llm(cx,{tipo:'resposta'}))}}
-    if(novo){camp.msgs[i].t=novo;encurta(camp,i)}
+    if(!novo||novo===camp.msgs[i].t){const cx=await ctx(),k=cx.findLastIndex(m=>m.role==='assistant');if(k>0){cx.length=k;cx[k-1]={...cx[k-1],content:cx[k-1].content+'\n\n[CORREÇÃO DO JOGADOR, obrigatória nesta resposta: '+q+']'};novo=tirar(await llm(cx,{tipo:'resposta',onIA:n=>ia=n}))}}
+    if(novo){camp.msgs[i].t=novo;camp.msgs[i].ia=ia;encurta(camp,i)}
     camp.upd=Date.now();await dbPut(camp);if(C===camp){abrir(C);st((novo?'Resposta corrigida.':'Não consegui reescrever; toque em Refazer.')+(reg?' Aprendi: '+reg:''))}
   }catch(e){st('Não deu para corrigir: '+e.message)}
   busy=false;$('#env').disabled=false}
@@ -553,7 +565,7 @@ $('#celN').onchange=pintaCel;$('#aCel').onclick=()=>celular();$('#aRom').onclick
 $('#celF').onsubmit=e=>{e.preventDefault();const t=$('#celT').value.trim(),nome=$('#celN').value;if(!t||!nome)return;if(busy)return $('#celS').textContent='Espere a resposta que está chegando.';
   if(C.msgs.filter(narr).at(-1)?.r==='user')return $('#celS').textContent='Sua última mensagem ainda está sem resposta. Feche aqui e toque em Tentar de novo.';
   $('#celT').value='';semIdeias();const m={r:'user',cel:nome,t:'[Mensagem de celular para '+nome+']: '+t};C.msgs.push(m);bolha(m);save();pintaCel();turno()};
-async function celResp(nome){busy=true;$('#env').disabled=true;const camp=C,n=npcDe(camp,nome)||{nome},el=bolha({r:'assistant',t:'...'}),pn=nome.split(' ')[0];GER={camp,el};rolar();$('#celS').textContent=pn+' está digitando...';
+async function celResp(nome,so){let ia='';busy=true;$('#env').disabled=true;const camp=C,n=npcDe(camp,nome)||{nome},el=bolha({r:'assistant',t:'...'}),pn=nome.split(' ')[0];GER={camp,el};rolar();$('#celS').textContent=pn+' está digitando...';
   try{const rom=podeRom(camp,n),r=rom&&n.rom,prot=nomeProt(camp)||'o protagonista',mt=n.mente||{},fio=fioCel(camp,nome).slice(-16).map(([eu,t])=>(eu?prot:n.nome)+': '+t).join('\n');
     /* a pessoa só recebe as cenas em que o nome dela aparece: não sabe do resto */
     const cenas=camp.msgs.filter(m=>narr(m)&&!m.hide&&!m.cel&&m.t.includes(pn)).slice(-4).map(m=>(m.r==='user'?prot+': ':'')+pens(limpar(m.t)).slice(0,900)).join('\n---\n');
@@ -568,10 +580,10 @@ QUEM É ${n.nome.toUpperCase()}: ${[n.quem,n.idade&&'idade '+n.idade,n.relacao,n
 ${r?'SENTIMENTO AGORA: '+fase(n)+'\n':''}${rom&&memDe(camp,n).length?'O QUE JÁ VIVERAM:\n'+memDe(camp,n).slice(-12).map(x=>'- '+x.tipo+': '+x.texto).join('\n')+'\n':''}${aprTodas().length?'CORREÇÕES DO JOGADOR: '+aprTodas().slice(-8).join(' | ')+'\n':''}AGORA NA HISTÓRIA: ${$('#quando').textContent||'-'}
 CENAS RECENTES EM QUE ${pn.toUpperCase()} APARECE:
 ${cenas||'(nenhuma)'}`;
-    const o=await llm([{role:'system',content:sysc},{role:'user',content:'CONVERSA ATÉ AGORA:\n'+fio+'\n\nEscreva as próximas mensagens de '+n.nome+'.'}],{max:260,tipo:'mensagem de celular'});
+    const o=await llm([{role:'system',content:sysc},{role:'user',content:'CONVERSA ATÉ AGORA:\n'+fio+'\n\nEscreva as próximas mensagens de '+n.nome+'.'}],{max:260,tipo:'mensagem de celular',so,onIA:n=>ia=n});
     const eu=nomeProt(camp),l=o.replace(/<[^>]+>/g,'').split('\n').filter(x=>!/^\s*\*[^*]+\*\s*$/.test(x)).map(x=>x.replace(/\*+/g,'').replace(/\s*[—–]\s*/g,', ').trim()).filter(x=>x&&!(eu&&x.startsWith(eu+':'))&&!/^\(.*\)$/.test(x)).map(x=>x.replace(/^Mensagem de [^:]{1,30}:\s*/i,'').replace(new RegExp('^'+pn.replace(/[^\p{L}\d]/gu,'.')+'[^:\\n]{0,20}:\\s*','iu'),'').replace(/^[-•]\s*/,'').replace(/^["“](.*)["”]$/,'$1').trim()).filter(Boolean).slice(0,3);
     if(!l.length)throw new Error('a mensagem veio vazia.');
-    const m={r:'assistant',cel:nome,t:l.map(x=>'Mensagem de '+nome+': '+x).join('\n')};camp.msgs.push(m);el.innerHTML=fmt(m.t);camp.upd=Date.now();await dbPut(camp);if(C===camp){$('#celS').textContent='';if($('#dCel').open)pintaCel()}}
+    const m={r:'assistant',cel:nome,ia,t:l.map(x=>'Mensagem de '+nome+': '+x).join('\n')};camp.msgs.push(m);el.innerHTML=fmt(m.t)+iaTag(m);camp.upd=Date.now();await dbPut(camp);if(C===camp){$('#celS').textContent='';if($('#dCel').open)pintaCel()}}
   catch(e){el.remove();if(C===camp){semResposta('Erro: '+e.message);$('#celS').textContent='Não chegou resposta: '+e.message.split('\n')[0]+' Feche aqui e toque em Tentar de novo.'}}
   busy=false;GER=null;$('#env').disabled=false}
 const OPS=[['vivo','Mundo vivo: grupos e rivais agem sozinhos'],['dados','Rolagem de dados (d20)'],['atr','Atributos e nível do protagonista'],['ev','Eventos, feriados, festas e imprevistos'],['cel','NPCs mandam mensagem no celular'],['riv','Rivais e ciúme no romance']];
@@ -680,7 +692,7 @@ function bolha(m){const d=document.createElement('div');d.className='m '+m.r;
     const bs=d.querySelectorAll('.ib button');bs[0].onclick=()=>fotoPerfil(m.t);
     bs[bs.length-1].onclick=async()=>{if(!confirm('Apagar esta imagem?'))return;tira(C,m);if(m.ficha&&C.folhas)delete C.folhas[m.ficha];await save();abrir(C)};
     if(m.ficha)bs[1].onclick=async()=>{tira(C,m);delete C.folhas[m.ficha];if(C.vis&&!C.visM?.[m.ficha])delete C.vis[m.ficha];if(C.av)delete C.av[m.ficha];await save();abrir(C);folha(m.ficha)}}
-  else d.innerHTML=m.cel&&m.r==='user'?`<span class="cel eu"><span>Você para ${esc(m.cel)}</span>${esc(m.t.replace(/^\[[^\]]*\]:\s*/,''))}</span>`:fmt(m.t);
+  else d.innerHTML=m.cel&&m.r==='user'?`<span class="cel eu"><span>Você para ${esc(m.cel)}</span>${esc(m.t.replace(/^\[[^\]]*\]:\s*/,''))}</span>`:fmt(m.t)+iaTag(m);
   if(m.r==='user'){d.title='Toque para editar';d.onclick=()=>editar(m)}
   if(m.hide)d.hidden=true;$('#log').append(d);return d}
 function abrir(c){semIdeias();const longe=Date.now()-c.upd>6*3600e3;C=VIVA.get(c.id)||c;VIVA.set(C.id,C);$('#log').innerHTML='';C.msgs.forEach(bolha);if(busy&&GER?.camp===C)$('#log').append(GER.el);show('play');quando();rolar();if(!busy&&C.msgs.filter(narr).at(-1)?.r==='user')semResposta('Sua última mensagem ficou sem resposta.');
@@ -769,9 +781,16 @@ function arrumar(t,camp){t=tiraDisse(t);t=separaGesto(tiraPens(t.replace(/^[ \t]
   return t;
 }
 /* apaga só a última resposta do narrador (imagens e fichas ficam) e pede outra */
-async function refazer(){if(busy)return;const ms=C.msgs,u=ms.findLastIndex(m=>m.r==='user'&&!m.cmd),i=ms.findLastIndex(m=>m.r==='assistant');
+async function refazer(so){if(busy)return;st();const camp=C,copia=so&&{msgs:[...C.msgs],resto:JSON.stringify(Object.fromEntries(GUARDA.map(k=>[k,C[k]])))},ms=C.msgs,u=ms.findLastIndex(m=>m.r==='user'&&!m.cmd),i=ms.findLastIndex(m=>m.r==='assistant');
   if(u<0)return st('Nada para refazer.');if(i>u)ms.splice(i,1);C.msgs=ms.filter((m,k)=>!(m.r==='note'&&k>u));
-  encurta(C,u);await save();abrir(C);turno()}
+  encurta(C,u);await save();abrir(C);await turno(so?.o);
+  /* a IA escolhida falhou: volta a resposta que estava lá, com memória e fichas */
+  if(so&&camp.msgs.filter(narr).at(-1)?.r==='user'&&copia.msgs.filter(narr).at(-1)?.r==='assistant'){const e=$('#semResp')?.firstChild?.textContent.replace(/^Erro: /,'').split('\n')[0]||'';camp.msgs=copia.msgs;const a=JSON.parse(copia.resto);GUARDA.forEach(k=>{if(a[k]===undefined)delete camp[k];else camp[k]=a[k]});await dbPut(camp);if(C===camp){abrir(camp);st(so.n+' não respondeu, então deixei a resposta anterior. Motivo: '+e)}}}
+const GUARDA=['est','casal','dia','estH','memUpTo','estUpTo','resUpTo'];
+function outraIA(){if(busy)return st('Espere a resposta terminar.');const a=C.msgs.filter(narr).at(-1);if(a?.r!=='assistant')return st('Ainda não há resposta para refazer.');const L=opcoesIA();
+  $('#iaL').innerHTML=L.map((x,i)=>`<button type="button" data-i="${i}">${esc(x.n)}${x.n===a.ia?' (escreveu esta)':''}</button>`).join('')+(L.length<2?'<div class="fat">Para ter mais opções, ligue outras em Minhas IAs.</div>':'');
+  $('#iaL').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{$('#dIA').close();if(!busy)refazer(L[+b.dataset.i])});$('#dIA').showModal()}
+$('#aOutra').onclick=()=>outraIA();
 /* erro ou app fechado no meio: botão na própria conversa, sem precisar abrir o menu */
 function semResposta(txt){$('#semResp')?.remove();const d=document.createElement('div');d.id='semResp';d.className='m note';d.textContent=txt;
   const b=document.createElement('button');b.type='button';b.textContent='Tentar de novo';b.style='display:block;margin-top:8px';b.onclick=()=>refazer();d.append(b);
@@ -797,25 +816,26 @@ const defeito=(t,c)=>{if(limpar(t).split('\n').filter(l=>!/\d{1,2}(h|:)|(segunda
   return''};
 const semFalaDele=(t,c)=>{const x=t.split(/\n+/).filter(p=>!falaDele(p,c)).join('\n\n').trim();return x.length>40?x:t};
 let GER=null;
-async function turno(){$('#semResp')?.remove();
-  if(busy)return;{const u=C.msgs.filter(narr).at(-1);if(u?.r==='user'&&u.cel)return celResp(u.cel)}busy=true;$('#env').disabled=true;
+async function turno(so){$('#semResp')?.remove();
+  if(busy)return;{const u=C.msgs.filter(narr).at(-1);if(u?.r==='user'&&u.cel)return celResp(u.cel,so)}busy=true;$('#env').disabled=true;
   const el=bolha({r:'assistant',t:'...'});rolar();const camp=C;GER={camp,el};const t0=Date.now();let falou=false;
   const rel=setInterval(()=>{const s=Math.round((Date.now()-t0)/1000);if(!falou&&s>=6)el.textContent='A IA está pensando... '+s+'s'+(s>=60?' (hoje ela está lenta, mas não travou)':'')},1000);
+  let ia='';const q={so,onIA:n=>ia=n};
   try{const cx=await ctx(true),pinta=t=>{falou=true;const L=$('#log'),fim=L.scrollHeight-L.scrollTop-L.clientHeight<120;el.innerHTML=fmt(t);if(fim)rolar()};
-    let out0=await llm(cx,{onTok:pinta});const erro=defeito(out0,camp);
+    let out0=await llm(cx,{...q,onTok:pinta}),ia1=ia;const erro=defeito(out0,camp);
     if(erro){reg({tipo:'conferência do app',erro:erro.slice(0,60),ms:0});st('A IA errou, refazendo sozinho...');
       const u=cx.at(-1);cx[cx.length-1]={...u,content:u.content+'\n\n[ERRO NA SUA TENTATIVA ANTERIOR: '+erro+'.]'};
       /* repetiu: a nova tentativa vê só o fim da conversa e usa mais variedade; nunca troca uma resposta nova por uma repetida */
-      const rep=repetido(out0,camp),solto={onTok:pinta,temp:1.1,pen:.6};
-      const o2=await llm(rep>=.4&&cx.length>5?[cx[0],...cx.slice(-4)]:cx,rep>=.4?solto:{onTok:pinta}).catch(()=>'');
-      if(o2.trim()&&(repetido(o2,camp)<.4||rep>=.4))out0=o2;
+      const rep=repetido(out0,camp),solto={...q,onTok:pinta,temp:1.1,pen:.6};
+      const o2=await llm(rep>=.4&&cx.length>5?[cx[0],...cx.slice(-4)]:cx,rep>=.4?solto:{...q,onTok:pinta}).catch(()=>'');
+      if(o2.trim()&&(repetido(o2,camp)<.4||rep>=.4)){out0=o2;ia1=ia}
       if(repetido(out0,camp)>=.6&&cx.length>3){const f=limpar(camp.msgs.filter(m=>m.r==='assistant').at(-1).t).slice(-260);
-        const o3=await llm([cx[0],{...u,content:'[A cena parou aqui: ...'+f+']\n\n'+u.content+'\n\n[Escreva só o que acontece DEPOIS disso, com frases novas.]'}],solto).catch(()=>'');if(o3.trim()&&repetido(o3,camp)<repetido(out0,camp))out0=o3}out0=semRepetir(semFalaDele(out0,camp),camp);st('')}
+        const o3=await llm([cx[0],{...u,content:'[A cena parou aqui: ...'+f+']\n\n'+u.content+'\n\n[Escreva só o que acontece DEPOIS disso, com frases novas.]'}],solto).catch(()=>'');if(o3.trim()&&repetido(o3,camp)<repetido(out0,camp)){out0=o3;ia1=ia}}out0=semRepetir(semFalaDele(out0,camp),camp);st('')}
     const imgs=[...out0.matchAll(/!\[([^\]]{5,})\]\([^)]*\)|!\[([^\]]{5,})\]/g)].map(m=>m[1]||m[2]);
     const out=arrumar(out0.replace(/!\[[^\]]*\](\([^)]*\))?/g,'').replace(/^.*(não consigo|não posso) (gerar|criar|enviar|mostrar)[^.\n]*imagens?[^\n]*$/gim,''),camp);
     if(imgs.length&&!out){el.remove();clearInterval(rel);busy=false;GER=null;$('#env').disabled=false;imagem('Draw this: '+imgs[0]);return}
     if(!out)throw new Error('a IA respondeu vazio.');
-    camp.msgs.push({r:'assistant',t:out});el.innerHTML=fmt(out);
+    {const m={r:'assistant',t:out,ia:ia1};camp.msgs.push(m);el.innerHTML=fmt(out)+iaTag(m)}
     if(!camp.title.startsWith('RPG')){const m=out.match(/RPG\s*[—–-]\s*([^\n]+)/);camp.title=m?'RPG — '+m[1].replace(/[*#]/g,'').trim():'RPG — Sem título';if(C===camp)$('#ttl').textContent=camp.title}
     camp.upd=Date.now();await dbPut(camp);if(C===camp)quando();
     let fila=camp.plano?Promise.resolve():plano(camp);
@@ -1125,7 +1145,7 @@ $('#bkTudo').onclick=backupTudo;
 /* conversa inteira em texto puro, sem imagens, sem chaves e sem segredos do narrador */
 function conversaTxt(c){let n=0;const o=getOp(c);
   return ['RPG ANIME: CONVERSA',c.title,'Exportado em '+new Date().toLocaleString('pt-BR'),'Modelos: '+S.slots.filter(x=>x.on&&x.model).map(x=>x.model).join(' > '),'Opções: '+JSON.stringify(o),'N = narrador, J = jogador, APP = aviso do app','','CORREÇÕES APRENDIDAS',...APR,...(c.apr||[]),'','CONFIGURAÇÃO',c.setup,'','CONVERSA',
-    ...c.msgs.filter(m=>!m.hide).map(m=>'#'+(++n)+' '+(m.r==='img'?'IMAGEM'+(m.ficha?' (ficha de '+m.ficha+')':'')+': '+(m.p||''):(m.r==='user'?'J: ':m.r==='note'?'APP: ':'N: ')+m.t.trim().replace(/\n{2,}/g,'\n')))].join('\n')}
+    ...c.msgs.filter(m=>!m.hide).map(m=>'#'+(++n)+' '+(m.r==='img'?'IMAGEM'+(m.ficha?' (ficha de '+m.ficha+')':'')+': '+(m.p||''):(m.r==='user'?'J: ':m.r==='note'?'APP: ':m.ia?'N ('+m.ia+'): ':'N: ')+m.t.trim().replace(/\n{2,}/g,'\n')))].join('\n')}
 async function enviarConversa(){const f=new File(['\ufeff'+conversaTxt(C)],(C.title.replace(/[^\p{L}\d\s-]/gu,'').replace(/\s+/g,' ').trim()||'conversa')+' conversa.txt',{type:'text/plain'});
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]}))try{return await navigator.share({files:[f],title:C.title})}catch(e){if(e.name==='AbortError')return}
   const l=document.createElement('a');l.href=URL.createObjectURL(f);l.download=f.name;l.click();st('Conversa salva em Downloads ('+Math.ceil(f.size/1024)+' KB).')}
