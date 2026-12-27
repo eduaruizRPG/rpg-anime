@@ -47,6 +47,7 @@ body,header,#inp,.card,dialog,button,.m.user{transition:background-color .8s,bor
 .m.note{background:var(--pn);border:1px solid var(--bd);border-radius:12px;padding:10px 14px;font-style:italic;color:var(--mu)}
 .cel{display:block;background:var(--ac2);border:1px solid var(--bd);border-radius:14px 14px 14px 4px;padding:8px 12px;margin:4px 0;max-width:85%}
 .m.user .cel.eu{max-width:none;margin:0;padding:0;border:0;background:none}
+.apg{display:flex;gap:10px;align-items:center;padding:8px 2px;color:inherit;font-size:15px;margin:0}.apg input{width:20px;height:20px;flex:0 0 auto}.apg small{color:#776a90}
 .m .ia{display:block;margin-top:6px}
 .cel.eu{background:var(--ub);border-radius:14px 14px 4px 14px;margin-left:auto}
 #celL{height:46vh;overflow:auto;display:flex;flex-direction:column;background:var(--in);border-radius:12px;padding:8px}#celL .cel{flex:0 0 auto;width:fit-content;white-space:pre-wrap;word-break:break-word}
@@ -68,7 +69,7 @@ body,header,#inp,.card,dialog,button,.m.user{transition:background-color .8s,bor
   <div class="row" style="margin-bottom:10px"><input id="busca" type="search" name="rpg-busca-campanhas" autocomplete="off" data-lpignore="true" placeholder="Buscar campanha..."><select id="ordem" style="flex:0 0 40%"><option value="upd">Mais recentes</option><option value="nome">Nome (A-Z)</option><option value="tipo">Tipo/gênero</option></select></div>
   <datalist id="dlPastas"></datalist>
   <div id="lista"></div>
-  <div class="row" style="flex-wrap:wrap"><button id="ias" style="flex:1 0 100%">Minhas IAs</button><button class="alt" id="bkTudo">Backup de tudo</button><button class="alt" id="imp">Importar (.json)</button></div>
+  <div class="row" style="flex-wrap:wrap"><button id="ias" style="flex:1 0 100%">Minhas IAs</button><button class="alt" id="bkTudo">Backup de tudo</button><button class="alt" id="imp">Importar (.json)</button><button class="alt" id="apagar" style="flex:1 0 100%">Apagar conversas</button></div>
   <input type="file" id="impf" accept=".json,application/json" hidden>
 </main>
 
@@ -111,6 +112,7 @@ body,header,#inp,.card,dialog,button,.m.user{transition:background-color .8s,bor
     <button data-a="gal">Galeria de imagens</button>
     <button data-a="conv">Enviar conversa (texto leve)</button>
     <button data-a="exp">Exportar campanha</button>
+    <button data-a="apagar">Apagar esta conversa</button>
   </div>
   <button data-a="diag">Diagnóstico (tempos e uso)</button>
   <button data-a="teste">Testar velocidade agora</button>
@@ -157,6 +159,11 @@ body,header,#inp,.card,dialog,button,.m.user{transition:background-color .8s,bor
   <div id="celL"></div><div id="celS" class="fat"></div>
   <form id="celF" class="row" style="margin-top:8px"><input id="celT" autocomplete="off" placeholder="Mensagem..." aria-label="Mensagem"><button style="flex:0 0 auto">Enviar</button></form>
   <button class="alt" data-x style="width:100%;margin-top:8px">Fechar</button></dialog>
+
+<dialog id="dApg"><b style="font-size:18px">Apagar conversas</b><div class="fat" style="margin:4px 0 8px">Marque as que quer apagar. Isso apaga a história, as imagens e as memórias dela para sempre.</div>
+  <label class="apg"><input type="checkbox" id="apgT"> <b>Marcar todas</b></label><div id="apgL" style="max-height:44vh;overflow:auto"></div>
+  <button class="alt" id="apgB" style="width:100%;margin-top:8px">Baixar backup antes</button>
+  <div class="row" style="margin-top:8px"><button class="alt" data-x>Cancelar</button><button id="apgOk" disabled>Apagar</button></div></dialog>
 
 <dialog id="dIA"><b>Refazer a última resposta com qual IA?</b><div class="fat" style="margin:4px 0 8px">Gasta 1 da cota da IA escolhida. Se ela falhar, a resposta de agora continua.</div><div id="iaL" class="menu"></div><button class="alt" data-x style="width:100%;margin-top:6px">Fechar</button></dialog>
 
@@ -366,7 +373,7 @@ const falhaIA=x=>{const t=' '+(x.code||'')+' '+(x.message||'erro');return Object
 const RESERVA='nvidia/nemotron-3.5-lightning:free',temReserva=s=>s?.prov==='openrouter'&&/nemotron-3-ultra.*:free$/i.test(s.model);
 const caiu=i=>COOL['c'+i]>Date.now();let AVISOU=false;
 /* erro final: diz o que houve com CADA IA tentada e se a reserva está desligada ou sem chave */
-const motivo=errs=>{const curto=t=>amigavel(t).replace(/ (Para continuar agora|Não é o app)[\s\S]*$/,''),falta=S.slots.map((s,i)=>i&&s.model&&(!s.key?' O Perfil '+(i+1)+' está sem a chave.':!s.on?' O Perfil '+(i+1)+' está desligado: marque "Ativo" em Minhas IAs, botão Avançado.':'')||'').join('');
+const motivo=errs=>{if(navigator.onLine===false||errs.length&&errs.every(e=>/: sem conexão/.test(e[1])))return'sem internet ou com sinal muito fraco. O app abre assim mesmo, mas a IA precisa de internet para responder. Sua mensagem ficou salva: toque em Tentar de novo quando o sinal voltar.';const curto=t=>amigavel(t).replace(/ (Para continuar agora|Não é o app)[\s\S]*$/,''),falta=S.slots.map((s,i)=>i&&s.model&&(!s.key?' O Perfil '+(i+1)+' está sem a chave.':!s.on?' O Perfil '+(i+1)+' está desligado: marque "Ativo" em Minhas IAs, botão Avançado.':'')||'').join('');
   return(errs.length<2?amigavel(errs[0]?.[1]||'erro'):'nenhuma IA respondeu agora.\n'+errs.map(([m,t])=>m.split('/').pop()+': '+curto(t)).join('\n'))+(falta&&'\n'+falta.trim())};
 const marcaQueda=i=>{COOL['c'+i]=Date.now()+600000;localStorage.cool=JSON.stringify(COOL)};
 /* AI Horde: um pedido por vez, espera a vez quando está cheia e troca de modelo se ninguém estiver rodando o pedido */
@@ -1142,6 +1149,20 @@ async function avisoBackup(){const n=(await dbAll()).length,d=Math.floor((Date.n
   $('#bkAviso').hidden=!n||d<3;$('#bkAviso').innerHTML=(localStorage.bk?'Faz '+d+' dias desde o último backup.':'Você ainda não fez backup.')+' Se o navegador limpar os dados, as campanhas somem. <button id="bkJa" style="margin-top:6px;width:100%">Baixar backup agora</button>';
   $('#bkJa')&&($('#bkJa').onclick=backupTudo)}
 $('#bkTudo').onclick=backupTudo;
+/* ---------- apagar conversas: várias de uma vez, com backup oferecido e confirmação ---------- */
+const marcadas=()=>[...$('#apgL').querySelectorAll('input:checked')].map(i=>i.value);
+const contaApg=()=>{const n=marcadas().length,t=$('#apgL').querySelectorAll('input').length;$('#apgOk').disabled=!n;$('#apgOk').textContent=n?'Apagar '+n:'Apagar';$('#apgT').checked=!!t&&n===t};
+async function apagarVarias(){const cs=(await dbAll()).sort((a,b)=>b.upd-a.upd);if(!cs.length)return alert('Nenhuma conversa para apagar.');
+  $('#apgL').innerHTML=cs.map(c=>`<label class="apg"><input type="checkbox" value="${esc(c.id)}"><span>${c.fix?'★ ':''}${esc(c.title)}<br><small>${new Date(c.upd).toLocaleDateString('pt-BR')} · ${c.msgs.length} mensagens</small></span></label>`).join('');contaApg();if(!$('#dApg').open)$('#dApg').showModal()}
+const ocupada=id=>busy&&GER?.camp?.id===id;
+$('#apgL').onchange=contaApg;$('#apgT').onchange=e=>{$('#apgL').querySelectorAll('input').forEach(i=>i.checked=e.target.checked);contaApg()};
+$('#apgB').onclick=backupTudo;$('#apagar').onclick=()=>apagarVarias();
+$('#apgOk').onclick=async()=>{const ids=marcadas();if(!ids.length)return;if(ids.some(ocupada))return alert('Uma dessas conversas está recebendo resposta. Espere terminar.');
+  if(!confirm('Apagar '+(ids.length===1?'1 conversa':ids.length+' conversas')+' para sempre? Não dá para desfazer.'))return;
+  try{for(const id of ids)await dbDel(id)}catch(e){alert('Não consegui apagar tudo: '+(e?.message||'erro do navegador'))}$('#dApg').close();lista()};
+async function apagarEsta(){const c=C;if(!c)return;if(ocupada(c.id))return st('Espere a resposta terminar para apagar.');
+  if(!confirm('Apagar "'+c.title+'" para sempre? Não dá para desfazer. Se quiser guardar, cancele e use Exportar campanha antes.'))return;
+  try{await dbDel(c.id)}catch(e){return st('Não consegui apagar: '+(e?.message||'erro do navegador'))}show('home')}
 /* conversa inteira em texto puro, sem imagens, sem chaves e sem segredos do narrador */
 function conversaTxt(c){let n=0;const o=getOp(c);
   return ['RPG ANIME: CONVERSA',c.title,'Exportado em '+new Date().toLocaleString('pt-BR'),'Modelos: '+S.slots.filter(x=>x.on&&x.model).map(x=>x.model).join(' > '),'Opções: '+JSON.stringify(o),'N = narrador, J = jogador, APP = aviso do app','','CORREÇÕES APRENDIDAS',...APR,...(c.apr||[]),'','CONFIGURAÇÃO',c.setup,'','CONVERSA',
@@ -1174,6 +1195,7 @@ $('#dMenu').onclick=async e=>{const a=e.target.dataset?.a;if(!a)return;$('#dMenu
   if(a==='setup')texto('Configuração da campanha (editável)',C.setup,v=>C.setup=v);
   if(a==='del'&&!busy){const m=C.msgs.at(-1);if(m&&!m.hide&&confirm('Apagar a última mensagem?')){C.msgs.pop();encurta(C,C.msgs.length);await save();abrir(C)}}
   if(a==='redo')refazer();
+  if(a==='apagar')apagarEsta();
   if(a==='conv')enviarConversa();
   if(a==='exp'){const{res,...pub}=C;const blob=new Blob([JSON.stringify({app:'rpg-anime',v:1,campanha:pub,privado_narrador:{aviso:'DADOS RESERVADOS DO NARRADOR. Não ler se você é o jogador.',dados:res}},null,1)],{type:'application/json'});
     const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download=(C.title.replace(/[^\p{L}\d\s-]/gu,'').replace(/\s+/g,' ').trim()||'campanha')+'.json';l.click()}
@@ -1270,7 +1292,7 @@ $('#cLoad').onclick=async()=>{try{const r=await fetch($('#cUrl').value.replace(/
 $('#cSave').onclick=()=>{lerSlot();T[0].on=true;T.forEach((s,i)=>{if(!i||!s.model)return;const era=S.slots[i]||{};if(!s.key&&s.prov===T[0].prov&&s.url===T[0].url)s.key=T[0].key;if(s.key&&!(era.key&&era.model))s.on=true;if(!s.key)alert('O Perfil '+(i+1)+' está sem a chave da API e não vai funcionar.')});Object.assign(S,{slots:T,hist:+$('#cHist').value||24,tok:+$('#cTok').value||800,temp:+$('#cTemp').value||0.9,img:$('#cImg').value||'768x1024',full:$('#cFull').checked,pkey:$('#cPKey').value.trim(),hkey:$('#cHKey').value.trim(),imod:$('#cIMod').value.trim()||'zimage',horde:$('#cHorde').value});
   localStorage.cfg=JSON.stringify(S);$('#dCfg').close()};
 
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
 delete localStorage.pin;
 show('home');if(!S.slots.some(x=>x.on&&x.key)&&!S.horde)setTimeout(facil,300);
 </script></body></html>
