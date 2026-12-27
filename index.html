@@ -46,6 +46,9 @@ body,header,#inp,.card,dialog,button,.m.user{transition:background-color .8s,bor
 #acoes button{padding:6px 11px;font-size:13px;white-space:nowrap;flex:0 0 auto}
 .m.note{background:var(--pn);border:1px solid var(--bd);border-radius:12px;padding:10px 14px;font-style:italic;color:var(--mu)}
 .cel{display:block;background:var(--ac2);border:1px solid var(--bd);border-radius:14px 14px 14px 4px;padding:8px 12px;margin:4px 0;max-width:85%}
+.cel.eu{background:var(--ub);border-radius:14px 14px 4px 14px;margin-left:auto}
+#celL{height:46vh;overflow:auto;display:flex;flex-direction:column;background:var(--in);border-radius:12px;padding:8px}#celL .cel{flex:0 0 auto;width:fit-content;white-space:pre-wrap;word-break:break-word}
+.rl{display:grid;grid-template-columns:82px 1fr 30px;gap:8px;align-items:center;font-size:13px}
 .cel span{display:block;font-size:11px;color:var(--mu);font-style:normal}
 .bar{height:8px;background:var(--in);border-radius:4px;overflow:hidden;margin:4px 0}.bar i{display:block;height:100%;background:var(--hl)}
 .fat{font-size:14px;margin:2px 0}.fat b{color:var(--mu);font-weight:500}.lock{color:#776a90}
@@ -82,7 +85,7 @@ body,header,#inp,.card,dialog,button,.m.user{transition:background-color .8s,bor
 
 <main id="play" hidden>
   <div id="log"></div><div id="st"></div>
-  <div id="acoes"><button type="button" class="alt" id="aCont">Continuar</button><button class="alt" type="button" id="aCorr">Corrigir</button><button type="button" class="alt" id="aPular">Pular tempo</button><button type="button" class="alt" id="aDado">Rolar d20</button><button type="button" class="alt" id="aIdeia">Ideias</button><button type="button" class="alt" id="aDia">Diário</button><button type="button" class="alt" id="aFicha">Personagens</button></div>
+  <div id="acoes"><button type="button" class="alt" id="aCont">Continuar</button><button class="alt" type="button" id="aCorr">Corrigir</button><button type="button" class="alt" id="aPular">Pular tempo</button><button type="button" class="alt" id="aDado">Rolar d20</button><button type="button" class="alt" id="aIdeia">Ideias</button><button type="button" class="alt" id="aDia">Diário</button><button type="button" class="alt" id="aRom">Relação</button><button type="button" class="alt" id="aCel">Celular</button><button type="button" class="alt" id="aFicha">Personagens</button></div>
   <div id="sug" class="ideias" hidden></div>
   <form id="inp"><textarea id="txt" placeholder="Sua ação ou fala..."></textarea><button type="button" id="cam" class="alt" title="Gerar imagem da cena" aria-label="Gerar imagem da cena"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/></svg></button><button id="env">&#10148;</button></form>
 </main>
@@ -96,6 +99,7 @@ body,header,#inp,.card,dialog,button,.m.user{transition:background-color .8s,bor
     <button data-a="ped">Conteúdo extra da história</button>
     <button data-a="ficha">Personagens, você e promessas</button>
     <button data-a="dia">Diário da história e do mundo</button>
+    <button data-a="rom">Relação e memórias do casal</button>
     <button data-a="diario">Memória completa da IA (editável)</button>
     <button data-a="apr">O que a IA aprendeu com você</button>
     <button data-a="ant">Anteriormente (resumo)</button>
@@ -144,6 +148,13 @@ body,header,#inp,.card,dialog,button,.m.user{transition:background-color .8s,bor
 <dialog id="dFicha"><div id="fBody"></div><div class="row" style="margin-top:10px"><button class="alt" data-x>Fechar</button><button id="fUpd">Atualizar agora</button></div></dialog>
 
 <dialog id="dDia"><div id="dBody"></div><div class="row" style="margin-top:10px"><button class="alt" data-x>Fechar</button><button id="dUpd">Atualizar agora</button></div></dialog>
+
+<dialog id="dRom"><div id="rBody"></div><div class="row" style="margin-top:10px"><button class="alt" data-x>Fechar</button><button id="rUpd">Atualizar agora</button></div></dialog>
+
+<dialog id="dCel"><b>Celular</b><select id="celN" aria-label="Contato" style="margin:8px 0"></select>
+  <div id="celL"></div><div id="celS" class="fat"></div>
+  <form id="celF" class="row" style="margin-top:8px"><input id="celT" autocomplete="off" placeholder="Mensagem..." aria-label="Mensagem"><button style="flex:0 0 auto">Enviar</button></form>
+  <button class="alt" data-x style="width:100%;margin-top:8px">Fechar</button></dialog>
 
 <dialog id="dOp"><b>Opções da campanha</b><div id="pOps" class="ops"></div><div class="row" style="margin-top:12px"><button class="alt" data-x>Cancelar</button><button id="pSave">Salvar</button></div></dialog>
 
@@ -298,7 +309,10 @@ const dbAll=()=>tx('readonly',s=>s.getAll()).then(a=>a.map(c=>VIVA.get(c.id)||c)
   dbDel=id=>{MORTAS.add(id);VIVA.delete(id);return tx('readwrite',s=>s.delete(id))},
   dbImp=c=>{MORTAS.delete(c.id);VIVA.delete(c.id);return dbPut(c)};
 /* tirou mensagem do fim ou do meio: memória e fichas acompanham a nova posição */
-const encurta=(c,i)=>{if(c.dia)c.dia=c.dia.filter(x=>!(x.ate>i));['memUpTo','estUpTo','resUpTo'].forEach(k=>c[k]=Math.min(c[k]||0,i))},
+const encurta=(c,i)=>{if(c.dia)c.dia=c.dia.filter(x=>!(x.ate>i));if(c.casal)c.casal=c.casal.filter(x=>!(x.ate>i));
+  (c.est?.npcs||[]).forEach(n=>{const h=n.rom?.hist;if(!h)return;h.filter(x=>x.ate>i).forEach(x=>Object.entries(x.d||{}).forEach(([k,v])=>n.rom[k]=Math.max(0,Math.min(100,n.rom[k]-v))));n.rom.hist=h.filter(x=>!(x.ate>i))});
+  if(c.estH){c.estH.filter(x=>x.ate>i).forEach(x=>c.estUpTo=Math.min(c.estUpTo||0,x.de));c.estH=c.estH.filter(x=>!(x.ate>i))}
+  ['memUpTo','estUpTo','resUpTo'].forEach(k=>c[k]=Math.min(c[k]||0,i))},
   tira=(c,m)=>{const i=c.msgs.indexOf(m);if(i<0)return;c.msgs.splice(i,1);['memUpTo','estUpTo','resUpTo'].forEach(k=>{if((c[k]||0)>i)c[k]--})};
 const save=()=>{C.upd=Date.now();return dbPut(C)};
 navigator.storage?.persist?.();
@@ -327,7 +341,7 @@ async function llm(msgs,o={}){
 }
 /* limite por minuto: quanto tempo esperar (segundos) */
 const espera=t=>{if(!/ 429|rate.?limit/i.test(t)||/per.day|TPD|RPD|daily/i.test(t))return 0;const m=t.match(/try again in (?:(\d+)m)?([\d.]+)s/i);return m?(+m[1]||0)*60+ +m[2]:/per.min|TPM|RPM/i.test(t)?20:/upstream|temporar|provider returned|overload|retry/i.test(t)?8:0};
-const amigavel=t=>/ 429|rate.?limit/i.test(t)?(/per.day|TPD|RPD|daily/i.test(t)?'a cota grátis de HOJE desse modelo acabou.'+(/VOLTA:(\d+)/.test(t)?' Ela volta às '+new Date(+t.match(/VOLTA:(\d+)/)[1]).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.':'')+' Para continuar agora, ligue outra IA em Minhas IAs.':'a IA grátis está lotada agora. Espere um minuto e toque em Tentar de novo.')
+const amigavel=t=>/kudos/i.test(t)?'a AI Horde está cheia agora. Espere um pouco e tente de novo.':/ 429|rate.?limit/i.test(t)?(/per.day|TPD|RPD|daily/i.test(t)?'a cota grátis de HOJE desse modelo acabou.'+(/VOLTA:(\d+)/.test(t)?' Ela volta às '+new Date(+t.match(/VOLTA:(\d+)/)[1]).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.':'')+' Para continuar agora, ligue outra IA em Minhas IAs.':'a IA grátis está lotada agora. Espere um minuto e toque em Tentar de novo.')
   :/ 40[13]/.test(t)?'chave da IA recusada. Confira a chave em Minhas IAs.':/ 402|credit|saldo/i.test(t)?'sem crédito nesse provedor.':/ 404/.test(t)&&!/provider returned/i.test(t)?'o provedor não encontrou esse modelo. Confira o nome do modelo em Minhas IAs, botão Avançado.':/ 404| 5\d\d|provider returned/i.test(t)?'o servidor dessa IA está fora do ar agora. Não é o app nem a sua chave: espere um pouco e toque em Tentar de novo, ou ligue outra IA em Minhas IAs.':t.slice(0,160);
 /* modelos que "pensam" escondido gastam o limite e devolvem vazio: pede pensamento curto */
 const raciocina=sl=>/command-a|gemma-4|gpt-oss|deepseek-r1|qwen3|nemotron|thinking|reason/i.test(sl.model);
@@ -350,9 +364,12 @@ const slotHorde=()=>({prov:'horde',url:PROV.horde,key:'0000000000',model:HORDE[0
 let filaH=Promise.resolve(),AVISOUH=false;
 async function pedeHorde(sl,corpo,signal){const vez=filaH;let solta;filaH=new Promise(z=>solta=z);await vez;
   try{const ms=[...new Set([sl.model,...HORDE])];let r,k=0;
-    for(let n=0;n<6;n++){r=await fetch(PROV.horde+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+sl.key},signal,body:JSON.stringify({...corpo,model:ms[k]})});
+    for(let n=0;n<8;n++){r=await fetch(PROV.horde+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+sl.key},signal,body:JSON.stringify({...corpo,model:ms[k]})});
       if(r.ok){sl.model=ms[k];return r}
-      const t=await r.clone().text();if(/no_eligible|No worker|not found/i.test(t)){if(++k>=ms.length)return r}else if(r.status!==429&&r.status!==503)return r;
+      const t=await r.clone().text();
+      /* cheia: a Horde baixa o limite por pedido. Resposta grande: pede menor; texto grande: tenta outro modelo e depois espera */
+      if(/KudosUpfront/.test(t)){const lim=+(t.match(/serve up to (\d+) tokens/)?.[1]||0);if(lim>=700&&lim<corpo.max_tokens)corpo={...corpo,max_tokens:lim-20};else k=(k+1)%ms.length;await new Promise(z=>setTimeout(z,lim>=700?1500:4000));if(signal.aborted)throw new DOMException('','AbortError');continue}
+      if(/no_eligible|No worker|not found/i.test(t)){if(++k>=ms.length)return r}else if(r.status!==429&&r.status!==503)return r;
       let w=5;try{w=+JSON.parse(t).error.metadata.retry_after||5}catch{}await new Promise(z=>setTimeout(z,Math.min(k?2:w+1,15)*1000));if(signal.aborted)throw new DOMException('','AbortError')}
     return r}
   finally{setTimeout(solta,1200)}}
@@ -447,12 +464,122 @@ const RECL=/[(\[]\s*(chat|ia|narrador)\b([^)\]]{8,})[)\]]/i;
 async function aprender(camp,q){try{const o=await llm([{role:'system',content:'O jogador de um RPG falou com o narrador fora da história. Se for uma correção ou preferência que deve valer daqui pra frente, transforme em regra. Se for só um pedido para a cena atual, use ESCOPO: agora. Responda só:\n'+PEDAPR},{role:'user',content:q}],{max:600,tipo:'aprender correção'});
   if(C!==camp)return;const reg=guardar(o);if(reg){await dbPut(camp);st('Aprendi: '+reg)}}catch{}}
 /* ---------- opções da campanha ---------- */
-const OPS=[['vivo','Mundo vivo: grupos e rivais agem sozinhos'],['dados','Rolagem de dados (d20)'],['atr','Atributos e nível do protagonista'],['ev','Eventos, feriados, festas e imprevistos'],['cel','NPCs mandam mensagem no celular']];
+/* ---------- romance: relação que evolui, memórias, personalidade, ritmo, vida própria, rivais ---------- */
+const RITMO={des:{n:'Sem romance'},
+  lento:{n:'Lento: demora e cresce aos poucos',v:5,t:'LENTO. O sentimento cresce em muitos encontros. Primeiro amizade e confiança, depois sinais pequenos e dúvida. Declaração, primeiro beijo e namoro só depois de bastante convivência e de um momento que mereça. Na dúvida, segure.'},
+  natural:{n:'Natural: como na vida real',v:9,t:'NATURAL. O romance avança quando a convivência pede: nem no primeiro encontro, nem enrolando sem motivo. Cada passo tem uma causa que apareceu na história.'},
+  intenso:{n:'Intenso: química forte logo cedo',v:16,t:'INTENSO. A química aparece cedo, com flerte, tensão e sentimentos fortes. Mesmo assim a pessoa tem vontade própria, pode dizer não, e confiança e perdão continuam precisando de tempo.'}};
+const RK={confianca:'Confiança',atracao:'Atração',ciume:'Ciúme',magoa:'Mágoa'},PK={fala:'Jeito de falar',gostos:'Gostos',defeito:'Defeito',limites:'Limites',carinho:'Como mostra carinho'},VK={trabalho:'Ocupação',amigos:'Amigos e família',problema:'Problema',plano:'Plano'};
+const ESCOLA=/ensino m[eé]dio|colegial|col[eé]gio|escolar/i;
+const romOn=c=>!!c&&getOp(c).rom!=='des'&&!menor(c)&&!ESCOLA.test(c.setup);
+/* só conta como adulto quem tem idade conhecida de 18 ou mais e também aparenta */
+const adulto=n=>{const t=String(n?.idade||''),a=String(n?.idade_aparente||'');return(/\d/.test(t)||/adult|vinte|trinta|quarenta|cinquenta|sessenta/i.test(t))&&!idadeMenor(t)&&!(a&&idadeMenor(a))};
+const podeRom=(c,n)=>romOn(c)&&adulto(n)&&n.relacao!=='Família'&&!/^(a |o |seu |sua )?(m[ãa]e|pai|irm[ãa]o?|av[óôo]|tio|tia|prim[oa]|filh[oa]|tutora?|madrasta|padrasto)\b/i.test(n.quem||'');
+const junto=n=>/namor|casad|noiv/i.test(n.relacao||'');
+const pares=c=>(c?.est?.npcs||[]).filter(n=>n.rom&&podeRom(c,n));
+const naCena=(c,n,q=2)=>{const p=n.nome.split(' ')[0];return c.msgs.filter(m=>m.r==='assistant'&&!m.cel).slice(-q).some(m=>m.t.includes(p))};
+const fase=n=>{const r=n.rom,L=[];if(r.magoa>=50)L.push('está bem magoada com ele e não finge que está tudo bem; só melhora com atitude, não com uma desculpa rápida');else if(r.magoa>=25)L.push('ainda guarda uma mágoa e isso escapa às vezes');
+  if(junto(n))L.push(r.confianca<40?'os dois estão juntos, mas a confiança está abalada':'os dois estão juntos: tem intimidade, implicância e rotina de casal');
+  else L.push(r.atracao<20?'não sente nada romântico: trata como '+(r.confianca>=50?'amizade':'alguém que conhece pouco'):r.atracao<45?'começou a reparar nele, mas não admite nem mostra de forma direta':r.atracao<70?'gosta dele e disfarça mal, do jeito próprio':'está apaixonada; mostra do jeito próprio e pode tomar a iniciativa');
+  L.push(r.confianca<35?'ainda não se abre sobre coisas pessoais':r.confianca<65?'começa a se abrir':'confia nele e conta coisas que não conta a outros');
+  if(r.ciume>=40)L.push('está com ciúme e mostra sem controlar nem ameaçar');return L.join('; ')};
+const memDe=(c,n)=>(c.casal||[]).filter(x=>x.com===n.nome);
+const persoTxt=n=>Object.entries(PK).filter(([k])=>n.perso?.[k]).map(([k,t])=>t.toLowerCase()+': '+n.perso[k]).join('; ');
+function romRegras(c){const o=getOp(c),L=[];
+  const vid=(c.est?.npcs||[]).filter(n=>n.perso||n.vida).slice(0,6).map(n=>'- '+n.nome+': '+[persoTxt(n),...Object.entries(VK).filter(([k])=>n.vida?.[k]).map(([k,t])=>t.toLowerCase()+': '+n.vida[k])].filter(Boolean).join('; ')).join('\n');
+  if(vid)L.push('### PERSONALIDADE E VIDA PRÓPRIA (fixo: ninguém muda de personalidade por gostar do protagonista)\nQuem é tímido continua tímido, quem provoca continua provocando. Cada um tem horário, trabalho, amigos e problemas que seguem sem ele.\n'+vid);
+  if(!romOn(c))return L.length?'\n\n'+L.join('\n\n'):'';
+  const ps=pares(c).sort((a,b)=>naCena(c,b)-naCena(c,a)||b.rom.atracao+b.rom.confianca-a.rom.atracao-a.rom.confianca).slice(0,4);
+  L.push('### ROMANCE NESTA CAMPANHA (só entre adultos)\nRITMO: '+(RITMO[o.rom]||RITMO.natural).t+'\nO sentimento muda pelo que o protagonista faz, nunca do nada. Briga não some na cena seguinte. A pessoa tem vontade própria: discorda, recusa, fica ocupada, muda de ideia e também toma a iniciativa. Nunca diga números nem explique o sentimento na narração: mostre na fala e na atitude.\n'+
+    (o.riv?'RIVAIS: outras pessoas adultas também podem se interessar pelo par ou pelo protagonista, com qualidades reais, sem vilania. Ciúme é humano e nunca vira controle ou ameaça.':'SEM RIVAIS: nada de disputa amorosa, traição ou cenas de ciúme.')+
+    (ps.length?'\n\nCOMO ESTÁ CADA RELAÇÃO (PRIVADO):\n'+ps.map(n=>'- '+n.nome+': '+fase(n)+(n.rom.hist?.length?'. O que pesou por último: '+n.rom.hist.slice(-2).map(h=>h.t).join(' | '):'')).join('\n'):'')+
+    ps.map(n=>{const m=memDe(c,n);return m.length?'\n\nMEMÓRIAS COM '+n.nome.toUpperCase()+' (aconteceram de verdade; use os apelidos e as piadas, sem repetir toda hora)\n'+[...new Set([...m.filter(x=>/primeir|apelido|promessa/i.test(x.tipo)).slice(0,8),...m.slice(-12)])].map(x=>'- '+x.tipo+': '+x.texto+(x.q?' ('+x.q+')':'')).join('\n'):''}).join(''));
+  return'\n\n'+L.join('\n\n')}
+/* de tempos em tempos a outra pessoa age primeiro, ou aparece um rival */
+function romEvento(c,nr){if(!romOn(c)||nr<4)return'';const o=getOp(c),ps=pares(c).filter(n=>n.rom.atracao>=20||junto(n)).sort((a,b)=>b.rom.atracao-a.rom.atracao),n=ps[0];if(!n)return'';
+  if(o.riv&&nr%16===8)return'\n\n### RIVAL NESTA RESPOSTA (só se couber, sem quebrar um momento importante)\nUma pessoa adulta mostra, por um gesto ou fala pequena, interesse '+(nr%32===8?'por '+n.nome:'pelo protagonista')+'. Prefira alguém que já apareceu. Não resolva a situação: deixe o jogador reagir.';
+  if(nr%7!==4)return'';
+  const v=n.vida||{},op=n.rom.magoa>=30?['mostra, do jeito dessa pessoa, que ainda está chateada'+(n.rom.hist?.length?' (o que pesou: '+n.rom.hist.at(-1).t+')':'')]:
+    ['faz um convite concreto, com lugar, dia e hora','conta algo da própria vida'+(v.problema?' (problema dela: '+v.problema+')':'')+' e quer ser ouvida, não salva','não pode ou não quer algo agora por causa da própria rotina'+(v.plano?' (plano dela: '+v.plano+')':'')+', e diz isso com naturalidade','discorda do protagonista em algo e defende a opinião',n.rom.atracao>=45||junto(n)?'toma a iniciativa de um carinho do jeito que costuma mostrar'+(n.perso?.carinho?' ('+n.perso.carinho+')':''):'repara em um detalhe dele e comenta sem perceber que entregou interesse'];
+  return'\n\n### INICIATIVA NESTA RESPOSTA (só se couber na cena)\n'+n.nome+' '+op[(nr/7|0)%op.length]+'.'+(naCena(c,n)?'':' Essa pessoa não está na cena: '+(celOk(c)?'isso chega por mensagem de celular.':'mostre só se fizer sentido ela aparecer agora.'))}
+/* quem está na cena: jeito de falar e uma lembrança antiga na hora certa */
+function romLembrete(c,nr){const L=[],qs=(c.est?.npcs||[]).filter(n=>naCena(c,n)),p=qs.filter(n=>n.perso?.fala||n.perso?.limites).slice(0,2);
+  if(p.length)L.push('\n12. VOZ DE CADA UM: '+p.map(n=>n.nome+': '+[n.perso.fala,n.perso.defeito&&'defeito: '+n.perso.defeito,n.perso.limites&&'limite: '+n.perso.limites].filter(Boolean).join('; ')).join(' | ')+'.');
+  const a=qs.filter(n=>n.rom&&podeRom(c,n));if(a.length)L.push('\n13. SENTIMENTO AGORA (mostre, não explique): '+a.slice(0,2).map(n=>n.nome+' '+fase(n)).join(' | ')+'.');
+  if(nr%6===3)for(const n of a){const m=memDe(c,n).filter(x=>(x.ate??0)<c.msgs.length-14);if(m.length){const x=m[(nr/6|0)%m.length];L.push('\n14. LEMBRANÇA: se couber, '+n.nome+' menciona de leve algo que viveram: '+x.texto);break}}
+  return L.join('')}
+/* junta a ficha nova com a antiga: personalidade fica travada, sentimento só muda com motivo e no ritmo escolhido */
+function juntaRom(c,n,v,q,ate,temNovo){const tx=x=>typeof x==='string'?x.replace(/\s+/g,' ').trim().slice(0,180):'';
+  if(!n.idade&&v?.idade)n.idade=v.idade;
+  for(const[k,K,trava]of[['perso',PK,1],['vida',VK,0]]){const a=v?.[k]||{},b=n[k]&&typeof n[k]==='object'?n[k]:{},z={};Object.keys(K).forEach(i=>{const x=trava?tx(a[i])||tx(b[i]):tx(b[i])||tx(a[i]);if(x)z[i]=x});if(Object.keys(z).length)n[k]=z;else delete n[k]}
+  if(!podeRom(c,n)){if(v?.rom&&adulto(n)&&n.relacao!=='Família')n.rom=v.rom;else delete n.rom;return}
+  const b=n.rom&&typeof n.rom==='object'?n.rom:null,num=(x,d)=>x===undefined||x===null||x===''||isNaN(+x)?d:Math.max(0,Math.min(100,Math.round(+x))),o=getOp(c);
+  if(!v?.rom){if(!b){delete n.rom;return}const j=junto(n);n.rom={confianca:Math.min(num(b.confianca,20),j?100:60),atracao:Math.min(num(b.atracao,0),j?100:{lento:25,natural:40,intenso:55}[o.rom]||40),ciume:o.riv?num(b.ciume,0):0,magoa:num(b.magoa,0),hist:[]};return}
+  const a=v.rom,mot=tx(b?.mudou)||(temNovo&&b&&c.dia?.length?'depois de "'+c.dia.at(-1).t+'"':'');n.rom={...a,hist:[...(a.hist||[])]};if(!b||!mot||!temNovo)return;
+  const V=(RITMO[o.rom]||RITMO.natural).v,lim={confianca:[-20,V],atracao:[-15,V],ciume:[-20,20],magoa:[-10,30]},d={};
+  Object.keys(RK).forEach(k=>{const x=k==='ciume'&&!o.riv?0:num(b[k],a[k]),y=Math.max(a[k]+lim[k][0],Math.min(a[k]+lim[k][1],x));if(y!==a[k]){d[k]=y-a[k];n.rom[k]=y}});
+  if(Object.keys(d).length)n.rom.hist=[...n.rom.hist,{t:mot,q,d,ate}].slice(-10)}
+function guardaCasal(c,l,npcs,q,ate){const pal=t=>new Set(t.toLowerCase().match(/[\p{L}\d]{4,}/gu)||[]);
+  (Array.isArray(l)?l:[]).slice(0,6).forEach(x=>{const texto=String(x?.texto||'').replace(/\s+/g,' ').trim().slice(0,240),tipo=String(x?.tipo||'momento').replace(/[:\n]/g,' ').trim().slice(0,30).toLowerCase(),alvo=String(x?.com||'').trim(),n=npcs.find(n=>n.nome===alvo)||npcs.find(n=>alvo&&n.nome.split(' ')[0]===alvo.split(' ')[0]);
+    if(!texto||!n||!podeRom(c,n))return;const w=pal(texto),da=(c.casal||[]).filter(y=>y.com===n.nome);
+    if(da.some(y=>{const z=pal(y.texto),i=[...w].filter(k=>z.has(k)).length;return y.texto===texto||/^primeir/.test(tipo)&&y.tipo===tipo||i/Math.max(1,Math.min(w.size,z.size))>.7}))return;
+    c.casal=[...(c.casal||[]),{com:n.nome,tipo,texto,q,ate}].slice(-80)})}
+/* o que a ficha pede a mais para a IA */
+const ESTROM=c=>`
+- PERSONALIDADE E VIDA, só para quem é "importante" (no máximo 4 pessoas), acrescente no NPC: "perso":{"fala":"como fala: ritmo, gírias, manias","gostos":"","defeito":"","limites":"o que não aceita","carinho":"como demonstra ${romOn(c)?'carinho':'amizade'}"} e "vida":{"trabalho":"","amigos":"","problema":"problema dela que não é o protagonista","plano":"o que quer fazer nos próximos dias"}. Frases de até 12 palavras, coerentes com o que já apareceu. Se "perso" já está preenchido na ficha atual, não repita: o app guarda. "vida" muda quando a história mudar.`+(romOn(c)?`
+- ROMANCE, só para NPC com 18 anos ou mais que tenha clima romântico ou possa virar par (no máximo 4, nunca família), acrescente: "rom":{"confianca":0,"atracao":0,"ciume":0,"magoa":0,"mudou":""}, de 0 a 100, o que ESSE NPC sente. Mude só pelo que aconteceu nos ACONTECIMENTOS NOVOS e escreva em "mudou" o motivo em até 15 palavras, em "você" (ex: "você ouviu o problema dela sem julgar"). Sem motivo novo, repita os números e deixe "mudou" vazio. Briga, mentira ou descaso sobem a mágoa; ela desce devagar, com atitude.${getOp(c).riv?'':' Deixe "ciume" em 0.'} Sempre preencha a "idade" dessas pessoas quando a história mostrar.
+- MEMÓRIAS DO CASAL: preencha "casal":[{"com":"nome","tipo":"primeiro encontro|primeiro beijo|apelido|piada interna|presente|briga|reconciliação|promessa|momento","texto":"1 frase em \\"você\\" com o detalhe concreto"}], só com momentos marcantes NOVOS que ainda não estão em MEMÓRIAS JÁ GUARDADAS. No máximo 3 por vez; lista vazia se não houve nada marcante. Conversa comum, provocação e brincadeira não são memória; "briga" só se alguém ficou magoado de verdade; apelido carinhoso ou de zoeira que pegou entra como "apelido". Se nada está guardado ainda, aproveite também a MEMÓRIA. Sem descrição sexual.`:'');
+function relacao(){const c=C,on=romOn(c),ps=(c.est?.npcs||[]).map((n,i)=>[n,i]).filter(([n])=>on&&n.rom&&podeRom(c,n)||n.perso||n.vida);let h='<b style="font-size:18px">Relação</b><div class="fat" style="margin-bottom:8px">'+(on?'Ritmo: '+esc((RITMO[getOp(c).rom]||RITMO.natural).n)+'. Para mudar: menu, Opções da campanha.':'O romance está desligado nesta campanha ('+(getOp(c).rom==='des'?'você escolheu "Sem romance"':'protagonista menor de idade ou história de escola')+').')+'</div>';
+  if(!ps.length)h+='<div class="card">Ainda não há ninguém aqui. As pessoas importantes aparecem depois de algumas respostas'+(on?'. A parte de romance só abre quando a história mostra que a pessoa tem 18 anos ou mais':'')+'.</div>';
+  ps.forEach(([n,i])=>{const r=on&&podeRom(c,n)&&n.rom,m=r?memDe(c,n):[];h+=`<div class="card"><b style="font-size:16px">${esc(n.nome)}</b> <span class="tag">${esc(n.relacao||'')}</span>`+
+    (r?Object.entries(RK).filter(([k])=>k!=='ciume'||getOp(c).riv).map(([k,t])=>`<div class="rl"><span>${t}</span><div class="bar"><i style="width:${+r[k]||0}%"></i></div><span>${+r[k]||0}</span></div>`).join('')+
+      `<div class="fat" style="margin-top:6px"><b>O que mudou:</b></div>`+((r.hist||[]).slice(-4).reverse().map(x=>`<div class="fat">- ${esc(x.t)} <span class="lock">(${Object.entries(x.d||{}).map(([k,v])=>RK[k].toLowerCase()+' '+(v>0?'+':'')+v).join(', ')})</span></div>`).join('')||'<div class="fat lock">Nada ainda.</div>'):'')+
+    (n.perso?`<div class="fat" style="margin-top:6px"><b>Personalidade</b></div>`+Object.entries(PK).filter(([k])=>n.perso[k]).map(([k,t])=>`<div class="fat"><b>${t}:</b> ${esc(n.perso[k])}</div>`).join(''):'')+
+    (n.vida?.trabalho?`<div class="fat"><b>Ocupação:</b> ${esc(n.vida.trabalho)}</div>`:'')+
+    (r?`<div class="fat" style="margin-top:6px"><b>Memórias (${m.length})</b></div>`+(m.map(x=>`<div class="fat">- <b>${esc(x.tipo)}:</b> ${esc(x.texto)}</div>`).join('')||'<div class="fat lock">Nenhuma ainda.</div>'):'')+
+    `<div class="row" style="margin-top:8px"><button class="alt" data-p="${i}">Editar personalidade</button>${r?`<button class="alt" data-m="${i}">Editar memórias</button>`:''}</div></div>`});
+  $('#rBody').innerHTML=h;const re=()=>setTimeout(relacao,60),ls=v=>v.split('\n').map(x=>x.trim()).filter(Boolean),np=b=>c.est.npcs[+(b.dataset.p??b.dataset.m)];
+  $('#rBody').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const n=np(b),nm=n.nome;texto('Personalidade de '+n.nome+' (a IA não muda o que você escrever; o que ficar vazio ela preenche)',Object.entries(PK).map(([k,t])=>t+': '+(n.perso?.[k]||'')).join('\n'),v=>{const x=npcDe(c,nm)||n,z={};ls(v).forEach(l=>{const p=l.indexOf(':'),k=Object.keys(PK).find(k=>PK[k].toLowerCase()===l.slice(0,p).trim().toLowerCase()),t=l.slice(p+1).trim();if(k&&t)z[k]=t.slice(0,180)});x.perso=z;re()})});
+  $('#rBody').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const n=np(b);texto('Memórias com '+n.nome+' (uma por linha, "tipo: o que aconteceu")',memDe(c,n).map(x=>x.tipo+': '+x.texto).join('\n'),v=>{const a=memDe(c,n);c.casal=[...(c.casal||[]).filter(x=>x.com!==n.nome),...ls(v).map(l=>{const p=l.indexOf(':'),tipo=p>0&&p<31?l.slice(0,p).trim():'momento',t=p>0&&p<31?l.slice(p+1).trim():l,o=a.find(x=>x.texto===t);return{com:n.nome,tipo,texto:t,q:o?.q||'',ate:o?.ate??0}}).filter(x=>x.texto)];re()},'Salvar','apelido: ela te chama de Rafa')});
+  if(!$('#dRom').open)$('#dRom').showModal()}
+/* ---------- celular: conversa por mensagem que também faz parte da história ---------- */
+const celOk=c=>{if(!getOp(c).cel)return false;const t=(c.setup.match(/^(Gêneros|Cenário):.*$/gm)||[]).join(' ');return!/medieval|fantasia|reino|imp[ée]rio|feudal|isekai|samurai|vitorian|s[ée]culo (1\d|x[iv]+)\b/i.test(t)||/atual|contempor|modern|urban/i.test(t)};
+const mesmo=(a,b)=>a===b||a.split(' ')[0]===b.split(' ')[0],contatos=c=>(c.est?.npcs||[]).filter(n=>!/Desconhecid|Inimig/i.test(n.relacao||'')&&!(parseInt(String(n.idade||'').match(/\d+/)?.[0])<10));
+function fioCel(c,nome){const L=[];c.msgs.forEach(m=>{if(m.r==='user'&&m.cel&&mesmo(m.cel,nome))L.push([1,m.t.replace(/^\[[^\]]*\]:\s*/,'')]);else if(m.r==='assistant')for(const x of limpar(m.t).matchAll(/^Mensagem de ([^\n:]{1,30}):\s*(.*)$/gm))if(mesmo(x[1].trim(),nome))L.push([0,x[2]])});return L}
+function pintaCel(){const n=$('#celN').value;$('#celL').innerHTML=fioCel(C,n).slice(-80).map(([eu,t])=>`<div class="cel${eu?' eu':''}">${esc(t)}</div>`).join('')||'<span class="lock">Nenhuma mensagem ainda.</span>';$('#celL').scrollTop=1e9}
+function celular(){const l=contatos(C),a=$('#celN').value,nm=l.map(n=>n.nome);$('#celN').innerHTML=nm.map(n=>`<option>${esc(n)}</option>`).join('');
+  const u=C.msgs.filter(m=>m.cel).at(-1)?.cel;$('#celN').value=nm.includes(a)?a:nm.includes(u)?u:nm[0]||'';$('#celN').hidden=$('#celF').hidden=!l.length;$('#celS').textContent=l.length?'Cada resposta gasta 1 da cota.':'Os contatos aparecem depois de algumas respostas da história.';pintaCel();if(!$('#dCel').open)$('#dCel').showModal()}
+$('#celN').onchange=pintaCel;$('#aCel').onclick=()=>celular();$('#aRom').onclick=()=>relacao();$('#rUpd').onclick=()=>{$('#rUpd').textContent='Atualizando...';estado(C,true).finally(()=>$('#rUpd').textContent='Atualizar agora')};
+$('#celF').onsubmit=e=>{e.preventDefault();const t=$('#celT').value.trim(),nome=$('#celN').value;if(!t||!nome)return;if(busy)return $('#celS').textContent='Espere a resposta que está chegando.';
+  if(C.msgs.filter(narr).at(-1)?.r==='user')return $('#celS').textContent='Sua última mensagem ainda está sem resposta. Feche aqui e toque em Tentar de novo.';
+  $('#celT').value='';semIdeias();const m={r:'user',cel:nome,t:'[Mensagem de celular para '+nome+']: '+t};C.msgs.push(m);bolha(m);save();pintaCel();turno()};
+async function celResp(nome){busy=true;$('#env').disabled=true;const camp=C,n=npcDe(camp,nome)||{nome},el=bolha({r:'assistant',t:'...'}),pn=nome.split(' ')[0];GER={camp,el};rolar();$('#celS').textContent=pn+' está digitando...';
+  try{const rom=podeRom(camp,n),r=rom&&n.rom,prot=nomeProt(camp)||'o protagonista',mt=n.mente||{},fio=fioCel(camp,nome).slice(-16).map(([eu,t])=>(eu?prot:n.nome)+': '+t).join('\n');
+    /* a pessoa só recebe as cenas em que o nome dela aparece: não sabe do resto */
+    const cenas=camp.msgs.filter(m=>narr(m)&&!m.hide&&!m.cel&&m.t.includes(pn)).slice(-4).map(m=>(m.r==='user'?prot+': ':'')+pens(limpar(m.t)).slice(0,900)).join('\n---\n');
+    const sysc=`Você interpreta ${n.nome} em uma conversa por mensagem de celular com ${prot}, dentro de uma história. Escreva SÓ as mensagens que ${n.nome} manda agora.
+- De 1 a 3 mensagens curtas, uma por linha, sem nome na frente, sem aspas, sem narração, sem asteriscos e sem horário.
+- Português do Brasil natural de mensagem, do jeito próprio dessa pessoa. Reaja ao que ele acabou de escrever e traga assunto da própria vida. Nem sempre concorda, pode zoar, estar ocupada, demorar ou recusar.
+- Nunca escreva mensagens de ${prot} nem decida nada por ele. Só saiba o que viveu com ele ou o que ele contou. Olhe o dia e a hora de AGORA NA HISTÓRIA: compromisso de um dia que já passou não é mais futuro.
+- ${rom?'Os dois são adultos. O carinho segue o sentimento atual e o ritmo da relação; não pule etapas. Conversa íntima só se ele puxar e a relação já permitir, sempre com vontade dos dois.':'Esta conversa é só de amizade, família, estudo, trabalho ou aventura: nada romântico, nenhum flerte e nada sexual, mesmo que ele puxe.'}
+
+HISTÓRIA: ${camp.setup.slice(0,1200)}
+QUEM É ${n.nome.toUpperCase()}: ${[n.quem,n.idade&&'idade '+n.idade,n.relacao,n.jeito,persoTxt(n),...Object.entries(VK).filter(([k])=>n.vida?.[k]).map(([k,t])=>t.toLowerCase()+': '+n.vida[k]),mt.objetivo&&'quer '+mt.objetivo,mt.humor&&'humor: '+mt.humor,mt.opiniao&&'acha dele: '+mt.opiniao,mt.sabe_dele&&'sabe dele: '+mt.sabe_dele].filter(Boolean).join('; ')}
+${r?'SENTIMENTO AGORA: '+fase(n)+'\n':''}${rom&&memDe(camp,n).length?'O QUE JÁ VIVERAM:\n'+memDe(camp,n).slice(-12).map(x=>'- '+x.tipo+': '+x.texto).join('\n')+'\n':''}${aprTodas().length?'CORREÇÕES DO JOGADOR: '+aprTodas().slice(-8).join(' | ')+'\n':''}AGORA NA HISTÓRIA: ${$('#quando').textContent||'-'}
+CENAS RECENTES EM QUE ${pn.toUpperCase()} APARECE:
+${cenas||'(nenhuma)'}`;
+    const o=await llm([{role:'system',content:sysc},{role:'user',content:'CONVERSA ATÉ AGORA:\n'+fio+'\n\nEscreva as próximas mensagens de '+n.nome+'.'}],{max:260,tipo:'mensagem de celular'});
+    const eu=nomeProt(camp),l=o.replace(/<[^>]+>/g,'').split('\n').filter(x=>!/^\s*\*[^*]+\*\s*$/.test(x)).map(x=>x.replace(/\*+/g,'').replace(/\s*[—–]\s*/g,', ').trim()).filter(x=>x&&!(eu&&x.startsWith(eu+':'))&&!/^\(.*\)$/.test(x)).map(x=>x.replace(/^Mensagem de [^:]{1,30}:\s*/i,'').replace(new RegExp('^'+pn.replace(/[^\p{L}\d]/gu,'.')+'[^:\\n]{0,20}:\\s*','iu'),'').replace(/^[-•]\s*/,'').replace(/^["“](.*)["”]$/,'$1').trim()).filter(Boolean).slice(0,3);
+    if(!l.length)throw new Error('a mensagem veio vazia.');
+    const m={r:'assistant',cel:nome,t:l.map(x=>'Mensagem de '+nome+': '+x).join('\n')};camp.msgs.push(m);el.innerHTML=fmt(m.t);camp.upd=Date.now();await dbPut(camp);if(C===camp){$('#celS').textContent='';if($('#dCel').open)pintaCel()}}
+  catch(e){el.remove();if(C===camp){semResposta('Erro: '+e.message);$('#celS').textContent='Não chegou resposta: '+e.message.split('\n')[0]+' Feche aqui e toque em Tentar de novo.'}}
+  busy=false;GER=null;$('#env').disabled=false}
+const OPS=[['vivo','Mundo vivo: grupos e rivais agem sozinhos'],['dados','Rolagem de dados (d20)'],['atr','Atributos e nível do protagonista'],['ev','Eventos, feriados, festas e imprevistos'],['cel','NPCs mandam mensagem no celular'],['riv','Rivais e ciúme no romance']];
 const TAM={curta:'40 a 90 palavras',media:'60 a 180 palavras',longa:'150 a 300 palavras'};
-const getOp=c=>Object.assign({vivo:true,dados:false,atr:false,ev:true,cel:true,tam:'media'},c?.op);
+const getOp=c=>Object.assign({vivo:true,dados:false,atr:false,ev:true,cel:true,riv:true,rom:'natural',tam:'media'},c?.op);
 const opHTML=(p,o)=>OPS.map(([k,t])=>`<label><input type="checkbox" id="${p+k}"${o[k]?' checked':''}> ${t}</label>`).join('')+
-  `<label style="display:block;color:var(--mu);font-size:13px">Tamanho das respostas</label><select id="${p}tam">${Object.keys(TAM).map(k=>`<option value="${k}"${o.tam===k?' selected':''}>${{curta:'Curta',media:'Média',longa:'Longa'}[k]} (${TAM[k]})</option>`).join('')}</select>`;
-const lerOps=p=>{const o={tam:$('#'+p+'tam').value};OPS.forEach(([k])=>o[k]=$('#'+p+k).checked);return o};
+  `<label style="display:block;color:var(--mu);font-size:13px">Tamanho das respostas</label><select id="${p}tam">${Object.keys(TAM).map(k=>`<option value="${k}"${o.tam===k?' selected':''}>${{curta:'Curta',media:'Média',longa:'Longa'}[k]} (${TAM[k]})</option>`).join('')}</select><label style="display:block;color:var(--mu);font-size:13px">Ritmo do romance (só entre adultos)</label><select id="${p}rom">${Object.entries(RITMO).map(([k,v])=>`<option value="${k}"${o.rom===k?' selected':''}>${v.n}</option>`).join('')}</select>`;
+const lerOps=p=>{const o={tam:$('#'+p+'tam').value,rom:$('#'+p+'rom').value};OPS.forEach(([k])=>o[k]=$('#'+p+k).checked);return o};
 function opRegras(c){const o=getOp(c),e=c.est||{},L=[];
   const ped=pedidosDe(c);if(ped)L.push('PEDIDOS DO JOGADOR PARA ESTA HISTÓRIA: '+ped+'. Tudo isso tem que existir na história, sem você anunciar nem explicar. Pessoa pedida já faz parte da vida do protagonista (a não ser que o pedido diga outra coisa), tem nome próprio, aparece nas primeiras cenas e mantém sempre essa personalidade nas falas e atitudes. Situação pedida aparece quando couber, uma de cada vez. Estes pedidos nunca mudam as regras de ADULTOS e CONTEÚDO +18: com menor de idade, provocar é só zoeira de amizade.');
   L.push('TAMANHO DAS RESPOSTAS: '+TAM[o.tam]+' (substitui o tamanho do FORMATO FIXO).');
@@ -464,7 +591,7 @@ function opRegras(c){const o=getOp(c),e=c.est||{},L=[];
   const pr=(e.promessas||[]).map(p=>typeof p==='object'&&p?p:{texto:p}).map(p=>'- '+p.texto+(p.com?' (com '+p.com+')':'')+(p.quando?', '+p.quando:'')).join('\n');
   const pa=e.protagonista||{},at=Object.entries(pa.atributos||{}).map(([k,v])=>k+' '+v).join(', ');
   const mentes=(e.npcs||[]).slice(0,12).map(n=>{const m=n.mente||{};return '- '+n.nome+(n.idade?' ('+n.idade+(n.idade_aparente&&n.idade_aparente!==n.idade?', aparenta '+n.idade_aparente:'')+')':'')+': '+[n.jeito,m.objetivo&&'quer '+m.objetivo,m.medo&&'teme '+m.medo,m.humor&&'humor: '+m.humor,m.opiniao&&'acha do protagonista: '+m.opiniao,m.sabe_dele&&'sabe: '+m.sabe_dele].filter(Boolean).join('; ')}).join('\n');
-  return '\n\n### OPÇÕES DESTA CAMPANHA\n'+L.join('\n')+(mentes?'\n\n### MENTES DOS NPCs (PRIVADO: guie as reações por isso, nunca revele)\n'+mentes:'')+(pr?'\n\n### PROMESSAS E COMPROMISSOS PENDENTES (não esqueça)\n'+pr:'')+(o.atr&&at?'\n\n### ATRIBUTOS DO PROTAGONISTA\nNível '+(pa.nivel||1)+': '+at:'')}
+  return '\n\n### OPÇÕES DESTA CAMPANHA\n'+L.join('\n')+(mentes?'\n\n### MENTES DOS NPCs (PRIVADO: guie as reações por isso, nunca revele)\n'+mentes:'')+(pr?'\n\n### PROMESSAS E COMPROMISSOS PENDENTES (não esqueça)\n'+pr:'')+(o.atr&&at?'\n\n### ATRIBUTOS DO PROTAGONISTA\nNível '+(pa.nivel||1)+': '+at:'')+romRegras(c)}
 const EVT=['um avanço do enredo secreto (o vilão ou a ameaça principal dá um passo, uma pista aparece)','uma reviravolta ou revelação plantada antes','alguém chegando com um problema urgente','uma descoberta inesperada','um convite ou evento social (festa, saída, encontro de amigos)','uma data especial chegando (feriado, festival, aniversário de alguém, evento da escola ou do trabalho)','um pequeno imprevisto do dia a dia','um NPC com um problema ou plano próprio cruzando o caminho do protagonista','uma mudança de clima ou estação que afeta a cena','uma notícia ou boato do mundo','uma oportunidade de passeio ou viagem'];
 /* busca trechos antigos (fora da janela) ligados à última mensagem do jogador */
 function lembrar(){
@@ -480,7 +607,7 @@ const ctx=async ev=>{const l=lembrar(),o=getOp(C);
   const sug=ev&&o.ev&&Math.random()<0.12?'\n\n### SUGESTÃO PARA ESTA RESPOSTA (só se couber naturalmente agora, sem forçar e sem interromper momento importante)\nIntroduza ou mencione '+[...EVT,...(o.cel?['uma mensagem de celular de alguém']:[])][Math.random()*(EVT.length+(o.cel?1:0))|0]+'.':'';
   /* mundo vivo: a cada 10 respostas, e em todo pulo de tempo, um plano anda sem o jogador */
   const nr=C.msgs.filter(m=>m.r==='assistant').length,pv=pulo(C),viv=ev&&o.vivo&&nr>3&&(pv||nr%10===0)&&!cenaIntima(C,C.msgs.filter(m=>m.r==='user').slice(-2).map(m=>m.t).join(' '))?'\n\n### MUNDO VIVO NESTA RESPOSTA\n'+(pv?'O tempo pulou: cada FORÇA DO MUNDO avançou no plano dela conforme o tempo que passou. Mostre 1 ou 2 mudanças concretas causadas por isso.':'Longe do protagonista, uma das FORÇAS DO MUNDO acabou de dar o próximo passo do plano. Mostre só o efeito que chega até ele (boato, notícia, alguém diferente, preço, ausência, visita), em 1 fala ou 1 frase, sem explicar quem está por trás.')+' Se não houver FORÇAS DO MUNDO anotadas, use alguém ou algum grupo que já apareceu. Tem que ser coerente com o gênero.':'';
-  return[{role:'system',content:await sys()+(viv||sug)+(l?'\n\n### TRECHOS ANTIGOS DA HISTÓRIA LIGADOS À CENA ATUAL (lembranças reais, use para coerência)\n'+l:'')},...lembrete(C.msgs.filter(m=>narr(m)).slice(-Math.max(S.hist,Math.min(S.hist+30,C.msgs.filter((m,i)=>i>=C.memUpTo&&narr(m)).length))).map(m=>({role:m.r,content:m.r==='assistant'?limpar(m.t):m.hide&&/^\[Comece a campanha/.test(m.t)&&C.msgs.some(x=>x.r==='assistant')?'[A abertura já foi feita, não repita título, sinopse nem apresentação.]':pens(m.t)})))]};
+  return[{role:'system',content:await sys()+(viv||(ev&&!pv&&!cenaIntima(C,C.msgs.filter(m=>m.r==='user'&&!m.cel).slice(-2).map(m=>m.t).join(' '))&&romEvento(C,nr))||sug)+(l?'\n\n### TRECHOS ANTIGOS DA HISTÓRIA LIGADOS À CENA ATUAL (lembranças reais, use para coerência)\n'+l:'')},...lembrete(C.msgs.filter(m=>narr(m)).slice(-Math.max(S.hist,Math.min(S.hist+30,C.msgs.filter((m,i)=>i>=C.memUpTo&&narr(m)).length))).map(m=>({role:m.r,content:m.r==='assistant'?limpar(m.t):m.hide&&/^\[Comece a campanha/.test(m.t)&&C.msgs.some(x=>x.r==='assistant')?'[A abertura já foi feita, não repita título, sinopse nem apresentação.]':pens(m.t)})))]};
 /* parênteses do jogador que não falam com o narrador = pensamento: chega marcado para a IA, e nenhum NPC escuta */
 const pens=t=>t.replace(/\(([^()]{2,})\)/g,(x,p)=>/^\s*(chat|ia|narrador)\b/i.test(p)?x:'(FORA DA FALA, pensamento do protagonista ou direção do jogador para a cena; nenhum NPC ouve: '+p.trim()+')');
 /* lembrete curto colado na última mensagem do jogador: modelos menores obedecem mais ao que vem por último */
@@ -497,7 +624,7 @@ function vicios(c){const ms=c.msgs.filter(m=>m.r==='assistant').slice(-6);if(ms.
 function lembrete(h){const i=h.findLastIndex(m=>m.role==='user');if(i<0)return h;const p=C.est?.protagonista||{};
   const quem=p.idade_atual||p.condicao?'O protagonista AGORA: '+[p.idade_atual,p.condicao].filter(Boolean).join('; ')+'. Todos tratam ele exatamente assim (ex: com bebê se fala como bebê, ninguém espera resposta dele). ':'Trate o protagonista conforme a idade e a condição atuais dele. ';
   const ap=aprTodas().slice(-10),q=$('#quando').textContent,nome=(C.setup.match(/^Protagonista:\s*([\p{L}'-]+)/mu)||[])[1];
-  const us=h.filter(m=>m.role==='user').slice(-2).map(m=>m.content).join(' '),inti=cenaIntima(C,us),vic=vicios(C),nr=C.msgs.filter(m=>m.r==='assistant').length,pedA=nr>0&&nr<9?pedidosDe(C):'';
+  const us=h.filter(m=>m.role==='user'&&!/^\[Mensagem de celular/.test(m.content)).slice(-2).map(m=>m.content).join(' '),inti=cenaIntima(C,us),vic=vicios(C),nr=C.msgs.filter(m=>m.r==='assistant').length,pedA=nr>0&&nr<9?pedidosDe(C):'';
   const pl=pulo(C);if(pl&&i>8)h.splice(0,i-6);const z=pl&&h.findLastIndex(m=>m.role==='user');
   const alvoI=pl?z:i;h[alvoI]={...h[alvoI],content:h[alvoI].content+`\n\n[Lembrete do app para o narrador; não responda a isto. Confira cada item antes de enviar:
 ${pl?'0. PULO DE TEMPO OBRIGATÓRIO: a cena anterior ACABOU. Agora já é: '+pl.alvo+'.'+(pl.idade?' O protagonista agora tem '+pl.idade+' anos, e os outros também envelheceram '+pl.n+' anos.':'')+' Comece com a linha "Local, dia da semana, hora." de um lugar e momento novos, conte em 2 ou 3 frases o que mudou nesse tempo e já entre na situação pedida, com alguém falando. Nunca repita o cenário, as falas nem a atividade de antes do pulo, e não escreva "Pular tempo".\n':''}${inti?'1. CENA ÍNTIMA ENTRE ADULTOS QUE O JOGADOR CONDUZIU: não corte, não pule e não resuma (nada de "a noite vira...", "horas depois"). Escreva só o próximo trecho da cena, de forma explícita e sensual, com o corpo, os toques e as falas do NPC, e pare quando a próxima ação for do jogador. O NPC mostra que quer e respeita o ritmo dele: nunca diga que não vai parar se ele pedir.':'1. CONVERSA: cada fala fica numa linha só dela, sempre no formato "Nome: fala" (o nome próprio da pessoa ou, se ninguém sabe o nome, o que ela é, como "Garçom:"; nunca "Outro:"), nunca misturada na narração nem com "diz ela"; gesto vai em outra linha, nunca no meio da fala. Quase tudo é fala com assunto (contar algo, zoar, opinar, reclamar, puxar papo). Narração só para o que muda a cena: no máximo 4 frases curtas na resposta inteira. Se o jogador examinar, procurar, abrir ou entrar em algo, conte primeiro, em 2 ou 3 frases diretas, o que ele encontra de concreto (algo novo que faça a história andar), e só depois vem a fala. Não descreva mãos, olhar, ombros, respiração, pausas, talheres, cheiros, sons, vento ou comida, nem o que cada pessoa está fazendo. Falas diretas, sem metáfora nem frase de efeito (nada de comparar a vida com o mar, a maré ou o tempo).'}
@@ -507,7 +634,7 @@ ${pl?'0. PULO DE TEMPO OBRIGATÓRIO: a cena anterior ACABOU. Agora já é: '+pl.
 5. PROTAGONISTA: na narração é sempre "você", no presente (nunca "o menino", "o garoto", "o aluno", "o filho" nem "ele")${nome?', e o nome dele é exatamente '+nome+' (nunca outro nome nem apelido que ninguém deu)':''}. ${quem}Dados dele, que ninguém contradiz: ${(C.setup.match(/^Protagonista:(.*)$/m)?.[1]||'').trim().slice(0,220)}. Nunca escreva fala, ação, gesto ou pensamento dele, nem ponha a fala ou a desculpa dele na boca de um NPC, nem diga que ele respirou, andou ou entrou.
 6. LÓGICA: o que o jogador escreveu aconteceu: a ação foi DELE, nunca passe para um NPC, e a pessoa com quem ele fala está ali e responde primeiro. Antes de enviar, confira se cada fala bate com o que o NPC sabe e fez (quem nunca viu o protagonista não fala como se o conhecesse; quem estava trabalhando não estava em casa; o objeto que alguém disse que fez é o que aparece). Ação de cada um no que é dele (a chave, a casa e o problema de cada um). Se começou algo (campainha, ligação, barulho), mostre quem ou o que era antes de mudar de assunto. Parênteses são pensamento ou direção do jogador, NPCs não ouvem. Quem não está no lugar não sabe da cena nem manda mensagem sobre ela. Correção do jogador é fato: aceite sem desculpa. Ninguém conta segredo a quem acabou de conhecer, e a narração nunca diz que alguém esconde algo. Ninguém cita como passado algo que não apareceu na conversa.
 7. CENÁRIO: ${(C.setup.match(/^Cenário:(.*)$/m)?.[1]||'').trim().slice(0,160)}. Lugares, nomes de pessoas e costumes são daí (nome japonês só se a história for no Japão ou a pessoa for de lá). TEXTO: frases que um brasileiro falaria de verdade, nada de expressão inventada. "kkk" e "haha" do jogador nunca aparecem na fala de NPC. Português do Brasil simples, frases completas, nenhuma palavra em inglês, sem asteriscos e sem travessão.
-8. HORA: ${q?'última marcada: '+q+' (o dia da semana continua esse, a não ser que o tempo tenha pulado para outro dia). ':''}Se mudou de lugar ou passou tempo, comece com a linha "Local, dia da semana, hora."; se passar tempo no meio da resposta (ex: "meia hora depois"), ponha uma nova linha dessas ali.${ap.length?'\n9. CORREÇÕES QUE O JOGADOR JÁ FEZ (nunca repita): '+ap.join(' | '):''}${vic.length?'\n10. JÁ CANSOU, não use nesta resposta: '+vic.map(x=>'"'+x+'"').join(', ')+'. Mude também o jeito de começar as falas.':''}${pedA?'\n11. O JOGADOR PEDIU: '+pedA.slice(0,400)+'. Confira quem ou o que disso ainda não apareceu na história e, se couber na cena, faça aparecer agora com nome próprio e a personalidade pedida.':''}]`};return h}
+8. HORA: ${q?'última marcada: '+q+' (o dia da semana continua esse, a não ser que o tempo tenha pulado para outro dia). ':''}Se mudou de lugar ou passou tempo, comece com a linha "Local, dia da semana, hora."; se passar tempo no meio da resposta (ex: "meia hora depois"), ponha uma nova linha dessas ali.${ap.length?'\n9. CORREÇÕES QUE O JOGADOR JÁ FEZ (nunca repita): '+ap.join(' | '):''}${vic.length?'\n10. JÁ CANSOU, não use nesta resposta: '+vic.map(x=>'"'+x+'"').join(', ')+'. Mude também o jeito de começar as falas.':''}${pedA?'\n11. O JOGADOR PEDIU: '+pedA.slice(0,400)+'. Confira quem ou o que disso ainda não apareceu na história e, se couber na cena, faça aparecer agora com nome próprio e a personalidade pedida.':''}${inti?'':romLembrete(C,nr)}]`};return h}
 
 /* ---------- interface ---------- */
 const esc=t=>String(t??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
@@ -553,11 +680,11 @@ function bolha(m){const d=document.createElement('div');d.className='m '+m.r;
     const bs=d.querySelectorAll('.ib button');bs[0].onclick=()=>fotoPerfil(m.t);
     bs[bs.length-1].onclick=async()=>{if(!confirm('Apagar esta imagem?'))return;tira(C,m);if(m.ficha&&C.folhas)delete C.folhas[m.ficha];await save();abrir(C)};
     if(m.ficha)bs[1].onclick=async()=>{tira(C,m);delete C.folhas[m.ficha];if(C.vis&&!C.visM?.[m.ficha])delete C.vis[m.ficha];if(C.av)delete C.av[m.ficha];await save();abrir(C);folha(m.ficha)}}
-  else d.innerHTML=fmt(m.t);
+  else d.innerHTML=m.cel&&m.r==='user'?`<span class="cel eu"><span>Você para ${esc(m.cel)}</span>${esc(m.t.replace(/^\[[^\]]*\]:\s*/,''))}</span>`:fmt(m.t);
   if(m.r==='user'){d.title='Toque para editar';d.onclick=()=>editar(m)}
   if(m.hide)d.hidden=true;$('#log').append(d);return d}
 function abrir(c){semIdeias();const longe=Date.now()-c.upd>6*3600e3;C=VIVA.get(c.id)||c;VIVA.set(C.id,C);$('#log').innerHTML='';C.msgs.forEach(bolha);if(busy&&GER?.camp===C)$('#log').append(GER.el);show('play');quando();rolar();if(!busy&&C.msgs.filter(narr).at(-1)?.r==='user')semResposta('Sua última mensagem ficou sem resposta.');
-  $('#aDado').hidden=!getOp(C).dados;
+  $('#aDado').hidden=!getOp(C).dados;$('#aCel').hidden=!celOk(C);$('#aRom').hidden=getOp(C).rom==='des';
   if(longe&&C.msgs.filter(m=>m.r==='assistant').length>3&&C.msgs.at(-1).r!=='note')anteriormente()}
 /* data e hora da história: pega a última marcação tipo "Minatowari, terça-feira, 07h58." */
 function quando(){let q='',pos=-1;
@@ -578,7 +705,7 @@ function galeria(){const ims=C.msgs.filter(m=>m.r==='img');$('#galGrid').innerHT
 function editar(m){if(busy)return st('Espere a resposta terminar para editar.');
   const i=C.msgs.indexOf(m),depois=C.msgs.slice(i+1).filter(x=>!x.hide).length;
   texto('Editar sua mensagem'+(depois?' (as '+depois+' mensagens depois dela serão apagadas e refeitas)':''),m.t,v=>{v=v.trim();if(!v)return;
-    m.t=v;C.msgs.length=i+1;encurta(C,i);if(PEDIMG.test(v))m.cmd=true;else delete m.cmd;
+    if(m.cel&&!v.startsWith('[Mensagem de celular'))v='[Mensagem de celular para '+m.cel+']: '+v;m.t=v;C.msgs.length=i+1;encurta(C,i);if(PEDIMG.test(v))m.cmd=true;else delete m.cmd;
     setTimeout(()=>{abrir(C);m.cmd?imagem(v):turno()},50)})}
 const rolar=()=>$('#log').scrollTop=1e9;
 
@@ -658,7 +785,8 @@ const frases=t=>limpar(t).split(/(?<=[.!?])\s+|\n+/).map(x=>x.trim()).filter(x=>
 const jaDitas=c=>new Set(c.msgs.filter(m=>m.r==='assistant').slice(-12).flatMap(m=>frases(m.t)));
 const repetido=(t,c)=>{const f=frases(t),v=jaDitas(c);return f.length>1?f.filter(x=>v.has(x)).length/f.length:0};
 const semRepetir=(t,c)=>{const v=jaDitas(c),x=t.split(/\n+/).filter(p=>{const f=frases(p);return!f.length||f.some(y=>!v.has(y))}).join('\n\n').trim();return x.length>60?x:t};
-const defeito=(t,c)=>{  if(falaDele(t,c))return'você escreveu falas de '+nomeProt(c)+', que é o personagem do JOGADOR. Só o jogador fala e age por ele. Reescreva: os NPCs respondem ao que ele disse e a resposta para na vez dele';
+const defeito=(t,c)=>{if(limpar(t).split('\n').filter(l=>!/\d{1,2}(h|:)|(segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado|domingo)[^\n]{0,25}$/i.test(l)).join(' ').trim().length<30)return'a resposta veio só com o lugar e a hora, sem a cena. Escreva a cena inteira, com alguém falando';
+  if(falaDele(t,c))return'você escreveu falas de '+nomeProt(c)+', que é o personagem do JOGADOR. Só o jogador fala e age por ele. Reescreva: os NPCs respondem ao que ele disse e a resposta para na vez dele';
   const rot=limpar(t).match(/^((?:Seu |Sua |Melhor )?(?:Rival|Amig[oa]|Outr[oa]|NPC|Personagem|Colega|Parceir[oa]|Vizinh[oa]))(?: \d)?:\s(?!\p{Lu}\p{L}+:\s)/imu);if(rot)return'você usou "'+rot[1]+':" no lugar do nome de quem fala. Dê a essa pessoa um nome próprio que combine com o cenário e use sempre esse nome antes dos dois-pontos';
   if((t.match(/(?<!\p{L})(the|with|she|they|his|her|again|you|your|what|when|this|that|have|from|then|there|were|while|about|before|into)(?!\p{L})/giu)||[]).length>1)return'você misturou inglês. Escreva tudo em português do Brasil';
   {const pl=pulo(c),v=c.est?.protagonista?.idade_atual;if(pl&&(repetido(t,c)>=.25||pl.idade&&pl.n>1&&new RegExp('(?<![\\d\\p{L}])'+(pl.idade-pl.n)+' anos','iu').test(t)&&!t.includes(pl.idade+' anos')))return'o tempo não pulou. Agora já é: '+pl.alvo+(pl.idade?', e o protagonista tem '+pl.idade+' anos':'')+'. Escreva uma cena nova, em outro momento, sem nada da cena anterior'}
@@ -670,7 +798,7 @@ const defeito=(t,c)=>{  if(falaDele(t,c))return'você escreveu falas de '+nomePr
 const semFalaDele=(t,c)=>{const x=t.split(/\n+/).filter(p=>!falaDele(p,c)).join('\n\n').trim();return x.length>40?x:t};
 let GER=null;
 async function turno(){$('#semResp')?.remove();
-  if(busy)return;busy=true;$('#env').disabled=true;
+  if(busy)return;{const u=C.msgs.filter(narr).at(-1);if(u?.r==='user'&&u.cel)return celResp(u.cel)}busy=true;$('#env').disabled=true;
   const el=bolha({r:'assistant',t:'...'});rolar();const camp=C;GER={camp,el};const t0=Date.now();let falou=false;
   const rel=setInterval(()=>{const s=Math.round((Date.now()-t0)/1000);if(!falou&&s>=6)el.textContent='A IA está pensando... '+s+'s'+(s>=60?' (hoje ela está lenta, mas não travou)':'')},1000);
   try{const cx=await ctx(true),pinta=t=>{falou=true;const L=$('#log'),fim=L.scrollHeight-L.scrollTop-L.clientHeight<120;el.innerHTML=fmt(t);if(fim)rolar()};
@@ -707,7 +835,7 @@ async function plano(camp){camp.plano=1;
 - FORÇAS DO MUNDO: 2 a 4 grupos ou pessoas com um plano próprio que avança mesmo se o protagonista não fizer nada. Para cada um: o que quer, e 4 passos numerados do plano (o último muda a história). Em romance ou dia a dia, são rivais, família, trabalho ou vizinhos com planos comuns, sem conspiração.
 - PERSONAGENS COM AGENDA: 3 NPCs com objetivos próprios que vão cruzar o caminho do protagonista.
 Use as pessoas que já apareceram ou foram citadas, com os mesmos nomes; gente nova só como "alguém" com um papel, sem nome próprio e sem dizer que já mora ou trabalha junto. Em romance ou comédia, mantenha tudo leve e do dia a dia, sem conspiração.
-Tudo coerente com o gênero (romance pede dramas de relacionamento, rivais e mal-entendidos; fantasia pede ameaças, magia e jornada; mistério pede pistas). Nada de decidir ações ou sentimentos do protagonista. Só os tópicos.`},{role:'user',content:'CONFIGURAÇÃO:\n'+camp.setup+'\n\nMEMÓRIA:\n'+(camp.pub||'(início)').slice(0,3000)+'\n\nHISTÓRIA ATÉ AGORA:\n'+hist}],{max:2000,tipo:'enredo secreto'});
+${getOp(camp).riv?'':'Sem rivais amorosos, traição ou ciúme. '}Tudo coerente com o gênero (romance pede dramas de relacionamento${getOp(camp).riv?', rivais':''} e mal-entendidos; fantasia pede ameaças, magia e jornada; mistério pede pistas). Nada de decidir ações ou sentimentos do protagonista. Só os tópicos.`},{role:'user',content:'CONFIGURAÇÃO:\n'+camp.setup+'\n\nMEMÓRIA:\n'+(camp.pub||'(início)').slice(0,3000)+'\n\nHISTÓRIA ATÉ AGORA:\n'+hist}],{max:2000,tipo:'enredo secreto'});
     camp.res='PLANO DO ENREDO (avance aos poucos, sem revelar antes da hora; ajuste conforme as ações do jogador):\n'+o.trim()+(camp.res?'\n\n'+camp.res:'');await dbPut(camp)}
   catch(e){camp.plano=0}}
 const window_C=()=>C;let memBusy=false;
@@ -830,14 +958,15 @@ $('#criar').onclick=async()=>{if(busy)return alert('Espere a resposta da outra c
 
 /* ---------- estado: você, personagens, afinidade, fatos, promessas ---------- */
 const FATOS={aniversario:'Aniversário',comida:'Comida favorita',hobby:'Hobby',gosta:'Gosta de',odeia:'Não gosta de',familia:'Família',sonho:'Sonho'};
-const ESTP=atr=>`Você atualiza a FICHA DE ESTADO de um RPG. Receberá a ficha atual, a configuração, a memória e os acontecimentos novos. Devolva SÓ o JSON completo e atualizado, sem nenhum texto fora dele, neste formato:
-{"protagonista":{"resumo":"2 ou 3 frases: quem é e a situação atual","idade_atual":"idade dele AGORA na história, sempre com número quando souber (ex: recém-nascido, 3 anos, 18 anos); atualize a cada salto de tempo","condicao":"o que ele consegue fazer agora (ex: bebê: não fala, não anda, não entende frases; ou: adulto saudável; ferido na perna)","nivel":1,"atributos":{},"itens":[]},
+const ESTP=(atr,c)=>`Você atualiza a FICHA DE ESTADO de um RPG. Receberá a ficha atual, a configuração, a memória e os acontecimentos novos. Devolva SÓ o JSON completo e atualizado, sem nenhum texto fora dele, neste formato:
+{"protagonista":{"resumo":"2 ou 3 frases: quem é e a situação atual","idade_atual":"idade dele AGORA na história, sempre com número quando souber (ex: recém-nascido, 3 anos, 18 anos); atualize a cada salto de tempo","condicao":"o que ele consegue fazer agora (ex: bebê: não fala, não anda, não entende frases; ou: adulto saudável; ferido na perna)","nivel":1,"atributos":{},"itens":[]},${romOn(c)?'\n"casal":[{"com":"","tipo":"","texto":""}],':''}
 "npcs":[{"nome":"","quem":"quem é e de onde conhece o protagonista, curto","importante":false,"idade":"","altura":"","nacionalidade":"","afinidade":30,"relacao":"Desconhecido|Conhecido|Colega|Amigo|Amigo próximo|Interesse romântico|Namorando|Rival|Inimigo|Família","jeito":"personalidade em poucas palavras","idade_aparente":"","mente":{"objetivo":"","medo":"","humor":"","opiniao":"o que pensa do protagonista agora","sabe_dele":"o que sabe e o que não sabe sobre o protagonista"},"sabe":{"aniversario":"","comida":"","hobby":"","gosta":"","odeia":"","familia":"","sonho":""},"extras":[]}],
 "promessas":[{"texto":"","com":"","quando":""}],
 "capitulo":{"titulo":"3 a 6 palavras","resumo":"2 a 4 frases em \"você\" só com o que aconteceu nos ACONTECIMENTOS NOVOS"},
 "pistas":["pista concreta que o protagonista já viu ou ouviu"],"misterios":[{"texto":"pergunta em aberto da história","resolvido":false}],"mundo_novo":[{"nome":"lugar, regra, grupo ou povo","texto":"o que a história já mostrou, 1 frase"}],
 "quando":"local, dia da semana e hora AGORA, depois dos últimos acontecimentos (ex: Sala 3-B, segunda-feira, 10h20)","lugar":"local atual curto","ambiente":"uma palavra: escola, casa, cidade, noite, praia, floresta, neve, festival, fantasia, terror, trabalho ou outro"}
 Regras:
+- Devolva TODOS os campos do formato, até "ambiente".
 - Só NPCs que já apareceram de verdade na história, do mais importante para o menos. Use o nome exatamente como na história.
 - "importante": true para personagens centrais (possível par romântico, melhor amigo, rival). Família do protagonista NUNCA é marcada como importante aqui.
 - Use o nome próprio do NPC quando a história já revelou (ex: "Helena"); se não, um rótulo claro (ex: "Mãe").
@@ -848,7 +977,7 @@ Regras:
 - "afinidade" de 0 a 100 = o quanto o NPC gosta do protagonista pelo que aconteceu de fato (30 = desconhecido neutro). Mude no máximo 10 por atualização.
 - "promessas": só compromissos ainda não cumpridos (encontros marcados, favores, provas, datas combinadas). Pactos, juramentos e segredos que alguém prometeu guardar também entram. Tire os cumpridos, os cancelados e os que venceram porque o tempo da história pulou.
 - "capitulo", "pistas", "misterios" e "mundo_novo": só o que o protagonista já descobriu, sem segredos. No máximo 12 pistas e 8 mistérios, do mais importante para o menos; mistério respondido fica com "resolvido": true. Em "mundo_novo" só o que NÃO está nas REGRAS DO MUNDO recebidas; pessoas não entram ali. Se não houver nada, deixe a lista vazia.
-- Mantenha tudo o que já estava certo na ficha atual.
+- Mantenha tudo o que já estava certo na ficha atual.${ESTROM(c)}
 - ${atr?'Atributos ATIVADOS: se "atributos" estiver vazio, crie 5 atributos coerentes com o cenário (ex: Força, Agilidade, Inteligência, Carisma, Magia) com valores de 1 a 5 conforme o protagonista. Aumente nível e atributos só por conquistas reais e raras.':'Deixe "atributos" vazio e "nivel" 1.'}`;
 const afi=(n,d=30)=>n?.afinidade===undefined||n.afinidade===''||isNaN(+n.afinidade)?d:Math.max(0,Math.min(100,+n.afinidade));
 /* JSON da IA com defeito pequeno (vírgula sobrando ou faltando, chave não fechada, texto cortado): conserta sem gastar outra chamada */
@@ -868,8 +997,8 @@ async function estado(camp,manual){
   if(!manual&&camp.est&&camp.msgs.slice(camp.estUpTo||0).filter(m=>narr(m)&&!m.hide).length<2)return;estBusy=true;
   const ate=camp.msgs.length,novos=camp.msgs.slice(camp.estUpTo||0).filter(m=>narr(m)&&!m.hide).slice(-30).map(m=>(m.r==='user'?'JOGADOR: ':'NARRADOR: ')+m.t).join('\n\n');
   if(manual)st('Atualizando personagens...');
-  try{const o=await llm([{role:'system',content:ESTP(getOp(camp).atr)},{role:'user',content:'CONFIGURAÇÃO:\n'+camp.setup+'\n\nFICHA ATUAL:\n'+JSON.stringify(camp.est||{})+'\n\nMEMÓRIA:\n'+(camp.pub||'(vazia)').slice(0,6000)+'\n\nREGRAS DO MUNDO:\n'+(camp.mundo||'(vazio)')+'\n\nACONTECIMENTOS NOVOS:\n'+(novos||'(nenhum)')}],{max:5000,tipo:'fichas'});
-    const j=jsonIA(o),ant=camp.est||{},novo=[];for(const k of ['npcs','promessas','capitulo','pistas','misterios','mundo_novo','quando','lugar','ambiente'])if(j[k]===undefined&&j.protagonista?.[k]!==undefined){j[k]=j.protagonista[k];delete j.protagonista[k]}
+  try{const o=await llm([{role:'system',content:ESTP(getOp(camp).atr,camp)},{role:'user',content:'CONFIGURAÇÃO:\n'+camp.setup+'\n\nFICHA ATUAL:\n'+JSON.stringify(camp.est||{},(k,v)=>k==='hist'?undefined:v)+(romOn(camp)?'\n\nMEMÓRIAS JÁ GUARDADAS:\n'+((camp.casal||[]).slice(-40).map(x=>'- '+x.com+', '+x.tipo+': '+x.texto).join('\n')||'(nenhuma)'):'')+'\n\nMEMÓRIA:\n'+(camp.pub||'(vazia)').slice(0,6000)+'\n\nREGRAS DO MUNDO:\n'+(camp.mundo||'(vazio)')+'\n\nACONTECIMENTOS NOVOS:\n'+(novos||'(nenhum)')}],{max:6000,tipo:'fichas'});
+    const j=jsonIA(o),ant=camp.est||{},novo=[];for(const k of ['npcs','promessas','capitulo','pistas','misterios','mundo_novo','casal','quando','lugar','ambiente'])if(j[k]===undefined&&j.protagonista?.[k]!==undefined){j[k]=j.protagonista[k];delete j.protagonista[k]}
     if(!j.protagonista&&!Array.isArray(j.npcs))throw new Error('ficha vazia');
     j.protagonista={...ant.protagonista,...j.protagonista};j.npcs=(Array.isArray(j.npcs)?j.npcs:ant.npcs||[]).filter(n=>typeof n?.nome==='string'&&n.nome.trim());
     j.promessas=Array.isArray(j.promessas)?j.promessas.filter(Boolean):ant.promessas||[];
@@ -890,6 +1019,8 @@ async function estado(camp,manual){
       const a0=afi(v),a1=afi(n,a0);n.afinidade=Math.max(a0-10,Math.min(a0+10,a1));
       Object.keys(FATOS).forEach(k=>{if(n.sabe[k]&&!v.sabe?.[k])novo.push({gosta:'do que '+n.nome+' gosta',odeia:'do que '+n.nome+' não gosta'}[k]||FATOS[k].toLowerCase()+' de '+n.nome)});
       Object.keys(v.sabe||{}).forEach(k=>{if(v.sabe[k]&&!n.sabe[k])n.sabe[k]=v.sabe[k]})});
+    j.npcs.forEach(n=>juntaRom(camp,n,(ant.npcs||[]).find(x=>x.nome===n.nome)||(ant.npcs||[]).find(x=>x.nome.split(' ')[0]===n.nome.split(' ')[0]),String(j.quando||''),ate,!!novos));
+    if(novos)guardaCasal(camp,j.casal,j.npcs,String(j.quando||''),ate);delete j.casal;camp.estH=[...(camp.estH||[]),{de:camp.estUpTo||0,ate}].slice(-6);
     const num=t=>+(/meses|rec[eé]m/i.test(t||'')?0:(t||'').match(/\d+/)?.[0]??NaN),cresceu=(nome,a,b)=>{if(!(num(b)-num(a)>=3)||num(a)>=20||camp.visM?.[nome])return;
       if(camp.vis?.[nome])camp.vis[nome]=camp.vis[nome].split(/,\s*/).filter(x=>!/year|\bage|child|kid\b|\bboy|\bgirl|teen|toddler|baby|small for|build|height|tall|short(?! .*hair)|petite/i.test(x)).join(', ')+', now '+b.replace(/anos?/,'years old');
       if(camp.av)delete camp.av[nome];if(camp.folhas)delete camp.folhas[nome]};
@@ -897,7 +1028,7 @@ async function estado(camp,manual){
     if(eu)cresceu(eu,ant.protagonista?.idade_atual,j.protagonista?.idade_atual);
     (j.npcs||[]).forEach(n=>{const v=(ant.npcs||[]).find(x=>x.nome===n.nome);if(v)cresceu(n.nome,v.idade,n.idade)});
     camp.est=j;camp.estUpTo=Math.min(ate,camp.msgs.length);await dbPut(camp);
-    if(C===camp){quando();if(novo.length)st('Desbloqueado: '+novo.slice(0,3).join(', ')+'. Veja em Personagens.');else if(manual)st('Personagens atualizados.');if($('#dFicha').open)fichas();if($('#dDia').open)diario()}
+    if(C===camp){quando();if(novo.length)st('Desbloqueado: '+novo.slice(0,3).join(', ')+'. Veja em Personagens.');else if(manual)st('Personagens atualizados.');if($('#dFicha').open)fichas();if($('#dDia').open)diario();if($('#dRom').open)relacao()}
   }catch(e){camp.estTent=ate;if(manual)st('Não deu para atualizar os personagens ('+e.message.slice(0,60)+'). Tente de novo.')}
   estBusy=false;if(estPend){const c=estPend;estPend=null;setTimeout(()=>estado(c),500)}}
 const npcDe=(c,n)=>(c?.est?.npcs||[]).find(x=>x.nome===n)||(c?.est?.npcs||[]).find(x=>x.nome.split(' ')[0]===n.split(' ')[0]);
@@ -998,7 +1129,7 @@ function conversaTxt(c){let n=0;const o=getOp(c);
 async function enviarConversa(){const f=new File(['\ufeff'+conversaTxt(C)],(C.title.replace(/[^\p{L}\d\s-]/gu,'').replace(/\s+/g,' ').trim()||'conversa')+' conversa.txt',{type:'text/plain'});
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]}))try{return await navigator.share({files:[f],title:C.title})}catch(e){if(e.name==='AbortError')return}
   const l=document.createElement('a');l.href=URL.createObjectURL(f);l.download=f.name;l.click();st('Conversa salva em Downloads ('+Math.ceil(f.size/1024)+' KB).')}
-$('#pSave').onclick=async()=>{C.op=lerOps('p');await save();$('#dOp').close();$('#aDado').hidden=!C.op.dados;st('Opções salvas.')};
+$('#pSave').onclick=async()=>{C.op=lerOps('p');await save();$('#dOp').close();$('#aDado').hidden=!C.op.dados;$('#aCel').hidden=!celOk(C);$('#aRom').hidden=C.op.rom==='des';st('Opções salvas.')};
 
 /* menu */
 $('#mn').onclick=()=>$('#dMenu').showModal();
@@ -1011,6 +1142,7 @@ $('#dMenu').onclick=async e=>{const a=e.target.dataset?.a;if(!a)return;$('#dMenu
   if(a==='img')imagem();
   if(a==='mem')memoria(true);
   if(a==='dia')diario();
+  if(a==='rom')relacao();
   if(a==='diario')texto('Memória: o que o protagonista sabe (editável)',C.pub,v=>C.pub=v);
   if(a==='gal')galeria();
   if(a==='ficha')fichas();
