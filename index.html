@@ -324,39 +324,47 @@ const pensar=(sl,tipo)=>{if(/nemotron/i.test(sl.model)&&sl.prov==='openrouter'){
   :/nemotron/i.test(sl.model)&&sl.prov==='openrouter'?{reasoning:{effort:ef,exclude:true}}
   :/qwen3/i.test(sl.model)&&sl.prov==='groq'?{reasoning_effort:tipo==='resposta'?'default':'none'}:{}};
 const falhaIA=x=>{const t=' '+(x.code||'')+' '+(x.message||'erro');return Object.assign(new Error(amigavel(t)),{passa:!/per.day|TPD|RPD|daily/i.test(t)})};
+/* reserva automática: o Nemotron Ultra grátis às vezes sai do ar por dias; enquanto isso usa o Lightning com a mesma chave e tenta o Ultra de novo a cada 10 min */
+const RESERVA='nvidia/nemotron-3.5-lightning:free',temReserva=s=>s?.prov==='openrouter'&&/nemotron-3-ultra.*:free$/i.test(s.model);
+const caiu=i=>COOL['c'+i]>Date.now();let AVISOU=false;
+/* erro final: diz o que houve com CADA IA tentada e se a reserva está desligada ou sem chave */
+const motivo=errs=>{const curto=t=>amigavel(t).replace(/ (Para continuar agora|Não é o app)[\s\S]*$/,''),falta=S.slots.map((s,i)=>i&&s.model&&(!s.key?' O Perfil '+(i+1)+' está sem a chave.':!s.on?' O Perfil '+(i+1)+' está desligado: marque "Ativo" em Configurações da IA.':'')||'').join('');
+  return(errs.length<2?amigavel(errs[0]?.[1]||'erro'):'nenhuma IA respondeu agora.\n'+errs.map(([m,t])=>m.split('/').pop()+': '+curto(t)).join('\n'))+(falta&&'\n'+falta.trim())};
+const marcaQueda=i=>{COOL['c'+i]=Date.now()+600000;localStorage.cool=JSON.stringify(COOL)};
 async function llm0(msgs,o={}){
   const ok=S.slots.map((s,i)=>[s,i]).filter(([s])=>s.on&&s.key&&s.model);
   if(!ok.length){openCfg();throw new Error('Configure pelo menos um perfil de IA com chave e modelo.')}
-  const now=Date.now(),ord=[...ok.filter(([,i])=>!(COOL[i]>now)),...ok.filter(([,i])=>COOL[i]>now)];
-  let r,err,passa=false,ac,to;const vigia=ms=>{clearTimeout(to);to=setTimeout(()=>ac.abort(),ms)};
-  for(const[sl,i]of ord){
+  const now=Date.now(),para=i=>COOL[i]>now||caiu(i),aut=ok.some(([s])=>s.model===RESERVA)?[]:ok.filter(([s])=>temReserva(s)).slice(0,1).map(([s,i])=>[{...s,model:RESERVA,de:i},'a'+i]);
+  const ord=[...ok.filter(([,i])=>!para(i)),...aut,...ok.filter(([,i])=>para(i))];
+  let r,err,cota,errs=[],passa=false,ac,to;const quedaIA=x=>{if((+x.code>=500||+x.code===404)&&typeof LASTI==='number')marcaQueda(LASTI);return falhaIA(x)};const vigia=ms=>{clearTimeout(to);to=setTimeout(()=>ac.abort(),ms)};
+  for(const[sl,i]of ord){const num=(sl.de??i)+1;if(sl.de!==undefined&&!caiu(sl.de)&&(o.tent||0)<2)continue;
     ac=new AbortController();vigia(120000);
     try{r=await fetch(sl.url.replace(/\/$/,'')+'/chat/completions',{method:'POST',
       headers:{'Content-Type':'application/json',Authorization:'Bearer '+sl.key},
       signal:ac.signal,
       body:JSON.stringify({model:sl.model,messages:msgs,max_tokens:(o.max||+S.tok)+(raciocina(sl)?(o.tipo==='resposta'?2500:1500):0),temperature:+S.temp,stream:!!o.onTok,...(o.semP?{}:pensar(sl,o.leve>1?'sem':o.leve?'leve':o.tipo))})})}
-    catch(e){clearTimeout(to);err=new Error('perfil '+(i+1)+(e.name==='AbortError'?': a IA demorou demais':': sem conexão'));passa=true;r=null;continue}
-    if(r.ok){if(COOL[i]){delete COOL[i];localStorage.cool=JSON.stringify(COOL)}LAST='perfil '+(i+1)+' ('+sl.model+')';LASTI=i;break}
-    const bruto=await r.text(),volta=/per.day|daily/i.test(bruto)&&+(bruto.match(/RateLimit-Reset"?\s*:\s*"?(\d{13})/i)?.[1]||0),t=bruto.slice(0,300)+(volta?' VOLTA:'+volta:'');err=new Error('perfil '+(i+1)+' '+r.status+': '+t);
-    clearTimeout(to);if(r.status>=500||r.status===408||r.status===404&&/provider returned/i.test(t))passa=true;
+    catch(e){clearTimeout(to);if(e.name==='AbortError'&&sl.de===undefined)marcaQueda(i);err=new Error('perfil '+num+(e.name==='AbortError'?': a IA demorou demais':': sem conexão'));passa=true;r=null;errs.push([sl.model,err.message]);continue}
+    if(r.ok){if(COOL[i]){delete COOL[i];localStorage.cool=JSON.stringify(COOL)}LAST='perfil '+num+' ('+sl.model+')';LASTI=i;if(sl.de===undefined)AVISOU=false;else if(!AVISOU){AVISOU=true;st('O Nemotron Ultra está fora do ar. Usando o Lightning até ele voltar.');setTimeout(st,8000)}break}
+    const bruto=await r.text(),volta=/per.day|daily/i.test(bruto)&&+(bruto.match(/RateLimit-Reset"?\s*:\s*"?(\d{13})/i)?.[1]||0),t=bruto.slice(0,300)+(volta?' VOLTA:'+volta:'');err=new Error('perfil '+num+' '+r.status+': '+t);errs.push([sl.model,err.message]);if(/per.day|TPD|RPD|daily/i.test(t))cota=err;
+    clearTimeout(to);if(r.status>=500||r.status===408||r.status===404&&(/provider returned/i.test(t)||temReserva(sl))){passa=true;if(sl.de===undefined)marcaQueda(i)}
     if(r.status===400&&/reason/i.test(t)&&!o.semP)return llm0(msgs,{...o,semP:true});
     if(r.status===429||r.status===402||/quota|rate.?limit|credit/i.test(t)){
       COOL[i]=volta||Date.now()+1000*(+r.headers.get('retry-after')||(/per.day|TPD|RPD|daily/i.test(t)||r.status===402?600:45));localStorage.cool=JSON.stringify(COOL);
-      reg({tipo:'troca de IA',erro:'perfil '+(i+1)+' bateu o limite',ms:0})}
+      reg({tipo:'troca de IA',erro:'perfil '+num+' bateu o limite',ms:0})}
     r=null;
   }
-  if(!r){const w=espera(err.message);
+  if(!r){if(cota){err=cota;passa=false}const w=espera(err.message);
     if(w&&w<=60&&(o.tent||0)<3){const s0=$('#st').textContent;st('IA lotada no momento. Esperando '+Math.ceil(w)+'s e tentando de novo...');
       await new Promise(z=>setTimeout(z,w*1000+800));st(s0);const now=Date.now();Object.keys(COOL).forEach(k=>{if(COOL[k]<now+65e3)delete COOL[k]});
       return llm0(msgs,{...o,tent:(o.tent||0)+1})}
-    throw Object.assign(new Error(amigavel(err.message)),{passa})}
-  if(!o.onTok){vigia(240000);const j=await r.json().catch(()=>{throw Object.assign(new Error('a conexão caiu no meio da resposta'),{passa:true})}).finally(()=>clearTimeout(to));if(j.error)throw falhaIA(j.error);return clean(j.choices?.[0]?.message?.content||'')}
+    throw Object.assign(new Error(motivo(errs)),{passa})}
+  if(!o.onTok){vigia(240000);const j=await r.json().catch(()=>{throw Object.assign(new Error('a conexão caiu no meio da resposta'),{passa:true})}).finally(()=>clearTimeout(to));if(j.error)throw quedaIA(j.error);return clean(j.choices?.[0]?.message?.content||'')}
   const rd=r.body.getReader(),dec=new TextDecoder();let buf='',out='',fim='';
   try{for(;;){vigia(90000);const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
     while((i=buf.indexOf('\n'))>=0){const l=buf.slice(0,i).trim();buf=buf.slice(i+1);
       if(!l.startsWith('data:'))continue;const d=l.slice(5).trim();if(d==='[DONE]')continue;
       let j;try{j=JSON.parse(d)}catch{continue}
-      if(j.error)throw falhaIA(j.error);
+      if(j.error)throw quedaIA(j.error);
       const c=j.choices?.[0];if(c?.finish_reason)fim=c.finish_reason;const t=c?.delta?.content;if(t){out+=t;o.onTok(clean(out))}}}}
   catch(e){throw e.passa!==undefined?e:Object.assign(new Error(e.name==='AbortError'?'a IA parou de responder no meio':'a conexão caiu no meio da resposta'),{passa:true})}
   finally{clearTimeout(to)}
@@ -457,7 +465,7 @@ ${inti?'1. CENA ÍNTIMA ENTRE ADULTOS QUE O JOGADOR CONDUZIU: não corte, não p
 2. QUEM FALA: só quem está na conversa, 1 ou 2 NPCs. Os outros presentes só entram se tiverem algo engraçado ou importante a dizer.
 3. PARE NA VEZ DELE: quando um NPC perguntar ou propuser algo ao jogador, essa fala é a ÚLTIMA linha da resposta. Nada depois dela.
 4. TAMANHO: ${TAM[getOp(C).tam]}, no máximo.
-5. PROTAGONISTA: é "você"${nome?', e o nome dele é exatamente '+nome+' (nunca outro nome nem apelido que ninguém deu)':''}. ${quem}Nunca escreva fala, ação, gesto ou pensamento dele, nem diga que ele respirou, andou ou entrou.
+5. PROTAGONISTA: é "você"${nome?', e o nome dele é exatamente '+nome+' (nunca outro nome nem apelido que ninguém deu)':''}. ${quem}Dados dele, que ninguém contradiz: ${(C.setup.match(/^Protagonista:(.*)$/m)?.[1]||'').trim().slice(0,220)}. Nunca escreva fala, ação, gesto ou pensamento dele, nem ponha a fala ou a desculpa dele na boca de um NPC, nem diga que ele respirou, andou ou entrou.
 6. LÓGICA: antes de enviar, confira se cada fala bate com o que o NPC sabe e fez (quem nunca viu o protagonista não fala como se o conhecesse; quem estava trabalhando não estava em casa; o objeto que alguém disse que fez é o que aparece). Ação de cada um no que é dele (a chave, a casa e o problema de cada um). Se começou algo (campainha, ligação, barulho), mostre quem ou o que era antes de mudar de assunto. Parênteses são pensamento ou direção do jogador, NPCs não ouvem. Quem não está no lugar não sabe da cena nem manda mensagem sobre ela. Correção do jogador é fato: aceite sem desculpa. Ninguém conta segredo a quem acabou de conhecer, e a narração nunca diz que alguém esconde algo. Ninguém cita como passado algo que não apareceu na conversa.
 7. CENÁRIO: ${(C.setup.match(/^Cenário:(.*)$/m)?.[1]||'').trim().slice(0,160)}. Lugares, nomes de pessoas e costumes são daí (nome japonês só se a história for no Japão ou a pessoa for de lá). TEXTO: frases que um brasileiro falaria de verdade, nada de expressão inventada. "kkk" e "haha" do jogador nunca aparecem na fala de NPC. Português do Brasil simples, frases completas, nenhuma palavra em inglês, sem asteriscos e sem travessão.
 8. HORA: ${q?'última marcada: '+q+' (o dia da semana continua esse, a não ser que o tempo tenha pulado para outro dia). ':''}Se mudou de lugar ou passou tempo, comece com a linha "Local, dia da semana, hora."; se passar tempo no meio da resposta (ex: "meia hora depois"), ponha uma nova linha dessas ali.${ap.length?'\n9. CORREÇÕES QUE O JOGADOR JÁ FEZ (nunca repita): '+ap.join(' | '):''}${vic.length?'\n10. JÁ CANSOU, não use nesta resposta: '+vic.map(x=>'"'+x+'"').join(', ')+'. Mude também o jeito de começar as falas.':''}${pedA?'\n11. O JOGADOR PEDIU: '+pedA.slice(0,400)+'. Confira quem ou o que disso ainda não apareceu na história e, se couber na cena, faça aparecer agora com nome próprio e a personalidade pedida.':''}]`};return h}
@@ -537,9 +545,23 @@ const rolar=()=>$('#log').scrollTop=1e9;
 
 /* limpa marcações fora da história e corrige nomes de NPC escritos errado (ex: Alarco -> Alaric) */
 function lev(a,b){const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
-const INGLES={whatever:'sei lá',enough:'bastante',anyway:'enfim',actually:'na verdade',maybe:'talvez',sorry:'desculpa',really:'sério',just:'só',but:'mas',because:'porque',grinning:'sorrindo',iou:'fiado',thud:'baque',smiling:'sorrindo',disappeared:'desapareceu',away:'para longe',grumpy:'rabugento',suddenly:'de repente',slowly:'devagar'};
+const INGLES={whatever:'sei lá',enough:'bastante',anyway:'enfim',actually:'na verdade',maybe:'talvez',sorry:'desculpa',really:'sério',just:'só',but:'mas',because:'porque',grinning:'sorrindo',iou:'fiado',thud:'baque',smiling:'sorrindo',disappeared:'desapareceu',away:'para longe',grumpy:'rabugento',suddenly:'de repente',slowly:'devagar',even:'até'};
+/* narração em 3ª pessoa ("Davi abre a porta") vira "você", na hora e sem gastar cota */
+function emVoce(t,camp){const n=nomeProt(camp);if(!n||!camp.msgs.some(m=>m.r==='assistant'))return t;const L='(?<!\\p{L})',F='(?!\\p{L})',ART='(o|a|os|as|no|na|nos|nas|do|da|dos|das|ao|aos|à|às|pelo|pela|pelos|pelas|num|numa)',nomes=[...new Set((camp.msgs.slice(-20).filter(m=>m.r==='assistant').map(m=>m.t).join('\n')+'\n'+t).match(/^\p{Lu}[^\n:]{1,28}(?=:\s)/gmu)||[])].filter(x=>x!==n);
+  const poss=(x,a,w)=>a+' '+(/s$/i.test(a)?(/a/i.test(a.slice(-2,-1))||/^às$/i.test(a)?'suas':'seus'):/[aà]$/i.test(a)?'sua':'seu')+' '+w;
+  return t.split('\n').map(l=>{if(/^[^\n:]{2,40}:\s/.test(l)||/["“]/.test(l)||/^RPG\b/.test(l)||!new RegExp(L+n+F,'u').test(l))return l;
+    const outro=nomes.some(x=>l.includes(x.split(' ')[0])),q='(?:'+n+'(?:\\s+\\p{Lu}\\p{L}+)?)';
+    l=l.replace(new RegExp(L+ART+' (\\p{L}+) de '+q+F,'giu'),poss).replace(new RegExp(L+'de '+q+F,'gu'),'seu');
+    l=l.replace(new RegExp(L+q+F,'gu'),'você');
+    if(!outro)l=l.replace(new RegExp(L+ART+' (\\p{L}+) dele'+F,'giu'),poss).replace(/(?<!\p{L})ele(?!\p{L})/giu,'você');
+    return l.replace(/(^|[.!?…]\s+)você/gu,'$1Você')}).join('\n')}
 const soltaGesto=t=>t.replace(/^\**(\p{Lu}[\p{L}' -]{1,28}?)\**:\**[ \t]*(?:\*([^*\n]{3,160})\*|\(([^()\n]{3,160})\))[ \t]*(\S[^\n]*)$/gmu,(x,n,a,b,f)=>{const g=(a||b).trim().replace(/[.\s]+$/,'');return/^mensagem de/i.test(n)||!/^\p{Ll}/u.test(g)||!/[\p{L}]/u.test(f)?x:n+' '+g+'.\n\n'+n+': '+f});
-function arrumar(t,camp){t=limpar(soltaGesto(t)).replace(/^[ \t]*(sinopse(?: segura)?|primeira cena|cena|local|resposta)[ \t]*(\([^)\n]*\))?[ \t]*:[ \t]*\n?/gim,'').replace(/(?<!\p{L})(whatever|enough|anyway|actually|maybe|sorry|really|just|but|because|grinning|IOU|thud|smiling|disappeared|away|grumpy|suddenly|slowly)(?!\p{L})/giu,x=>{const p=INGLES[x.toLowerCase()];return /^\p{Lu}\p{Ll}/u.test(x)?p[0].toUpperCase()+p.slice(1):p});
+function arrumar(t,camp){t=limpar(soltaGesto(emVoce(t,camp)))
+    /* "Rival: Ana: fala" vira "Ana: fala"; fala entre aspas perde as aspas */
+    .replace(/^(?!Mensagem de)\p{Lu}[^\n:"]{1,28}:[ \t]*(\p{Lu}[\p{L}'-]{1,20}(?: \p{Lu}[\p{L}'-]{1,20})?):[ \t]*(?=["“\p{Lu}.])/gmu,'$1: ')
+    .replace(/^(?!Mensagem de)(\p{Lu}[^\n:"]{1,28}:)[ \t]*["“]([^"“”\n]+)["”][ \t]*$/gmu,'$1 $2').replace(/^(\p{Lu}[^\n:"]{1,28}:)[ \t]*[.,][ \t]+(?=\p{Lu})/gmu,'$1 ')
+    .replace(/(?<!\p{L})(p)ra o(s?)(?!\p{L})/giu,'$1ro$2').replace(/(?<!\p{L})(p)ra a(s?) (?=\p{L})/giu,'$1ra$2 ')
+    .replace(/^[ \t]*(sinopse(?: segura)?|primeira cena|cena|local|resposta)[ \t]*(\([^)\n]*\))?[ \t]*:[ \t]*\n?/gim,'').replace(/(?<!\p{L})(whatever|enough|anyway|actually|maybe|sorry|really|just|but|because|grinning|IOU|thud|smiling|disappeared|away|grumpy|suddenly|slowly|even)(?!\p{L})/giu,x=>{const p=INGLES[x.toLowerCase()];return /^\p{Lu}\p{Ll}/u.test(x)?p[0].toUpperCase()+p.slice(1):p});
   if(camp.msgs.some(m=>m.r==='assistant'))t=t.replace(/^[ \t]*RPG[ \t]*[—–-][^\n]*\n*/gm,'');
   /* bastidor vazando: linha inteira entre colchetes e frase que fala de "protagonista" ou "jogador" */
   {const x=t.replace(/^[ \t]*\[[^\]\n]*\][ \t]*$/gm,'').split('\n').map(l=>/^[^\n:]{2,40}:\s/.test(l)?l:l.split(/(?<=[.!?])\s+/).filter(f=>!/(?<!\p{L})(protagonista|jogador)(?!\p{L})|^não narro/iu.test(f)).join(' ')).join('\n').trim();if(x.length>20)t=x}
@@ -587,7 +609,7 @@ const jaDitas=c=>new Set(c.msgs.filter(m=>m.r==='assistant').slice(-12).flatMap(
 const repetido=(t,c)=>{const f=frases(t),v=jaDitas(c);return f.length>1?f.filter(x=>v.has(x)).length/f.length:0};
 const semRepetir=(t,c)=>{const v=jaDitas(c),x=t.split(/\n+/).filter(p=>{const f=frases(p);return!f.length||f.some(y=>!v.has(y))}).join('\n\n').trim();return x.length>60?x:t};
 const defeito=(t,c)=>{  if(falaDele(t,c))return'você escreveu falas de '+nomeProt(c)+', que é o personagem do JOGADOR. Só o jogador fala e age por ele. Reescreva: os NPCs respondem ao que ele disse e a resposta para na vez dele';
-  const np=nomeProt(c);if(np&&jaDitas(c).size&&limpar(t).replaceAll('você, '+np,'você').split(/\n+/).some(l=>!/^[^\n:]{2,40}:\s/.test(l)&&!/["“]/.test(l)&&new RegExp('(?<!\\p{L})'+np+'(?!\\p{L})','u').test(l)))return'você narrou '+np+' na terceira pessoa. Ele é o jogador: na narração use só "você", no presente, e não conte o que ele faz ou sente, só o que os NPCs fazem e dizem. O corpo e as coisas dele são "seu" e "sua", nunca "dele"';
+  const rot=limpar(t).match(/^((?:Seu |Sua |Melhor )?(?:Rival|Amig[oa]|Outr[oa]|NPC|Personagem|Colega|Parceir[oa]|Vizinh[oa]))(?: \d)?:\s(?!\p{Lu}\p{L}+:\s)/imu);if(rot)return'você usou "'+rot[1]+':" no lugar do nome de quem fala. Dê a essa pessoa um nome próprio que combine com o cenário e use sempre esse nome antes dos dois-pontos';
   if(/(?<!\p{L})(the|with|she|they|his|her|again|you|your|what|when|this|that|have|from|then|there|were|while|about|before|into)(?!\p{L})/iu.test(t))return'você misturou inglês. Escreva tudo em português do Brasil';
   if(repetido(t,c)>=.4)return'você repetiu trechos de respostas anteriores. Essa cena já aconteceu: reaja só à última mensagem do jogador, com acontecimento e falas novas';
   if(jaDitas(c).size&&(/^\s*Você é \p{Lu}/mu.test(t)||(limpar(t).match(/^\p{Lu}[^\n:]{1,30}:[ \t].{40,}$/gmu)||[]).some(l=>c.msgs.slice(-12).some(m=>m.r==='assistant'&&m.t.includes(l)))))return'você recomeçou a história ou repetiu uma fala. A abertura já passou: continue de onde parou, reagindo à última mensagem do jogador';
@@ -604,7 +626,9 @@ async function turno(){$('#semResp')?.remove();
     let out0=await llm(cx,{onTok:pinta});const erro=defeito(out0,camp);
     if(erro){reg({tipo:'conferência do app',erro:erro.slice(0,60),ms:0});st('A IA errou, refazendo sozinho...');
       const u=cx.at(-1);cx[cx.length-1]={...u,content:u.content+'\n\n[ERRO NA SUA TENTATIVA ANTERIOR: '+erro+'.]'};
-      const o2=await llm(cx,{onTok:pinta}).catch(()=>'');if(o2.trim())out0=o2;out0=semRepetir(semFalaDele(out0,camp),camp);st('')}
+      const corta=k=>[cx[0],...cx.slice(1).slice(-k)],rep=repetido(out0,camp)>=.4;
+      const o2=await llm(rep&&cx.length>5?corta(4):cx,{onTok:pinta}).catch(()=>'');if(o2.trim())out0=o2;
+      if(repetido(out0,camp)>=.6&&cx.length>3){const o3=await llm(corta(2),{onTok:pinta}).catch(()=>'');if(o3.trim()&&repetido(o3,camp)<repetido(out0,camp))out0=o3}out0=semRepetir(semFalaDele(out0,camp),camp);st('')}
     const imgs=[...out0.matchAll(/!\[([^\]]{5,})\]\([^)]*\)|!\[([^\]]{5,})\]/g)].map(m=>m[1]||m[2]);
     const out=arrumar(out0.replace(/!\[[^\]]*\](\([^)]*\))?/g,'').replace(/^.*(não consigo|não posso) (gerar|criar|enviar|mostrar)[^.\n]*imagens?[^\n]*$/gim,''),camp);
     if(imgs.length&&!out){el.remove();clearInterval(rel);busy=false;GER=null;$('#env').disabled=false;imagem('Draw this: '+imgs[0]);return}
@@ -912,7 +936,7 @@ $('#dMenu').onclick=async e=>{const a=e.target.dataset?.a;if(!a)return;$('#dMenu
 const sg=ms=>(ms/1000).toFixed(1)+'s';
 async function diag(){
   const L=[],tipos=[...new Set(D.map(d=>d.tipo))];
-  S.slots.forEach((s,i)=>s.on&&s.model&&L.push('Perfil '+(i+1)+': '+s.model+' ('+s.prov+')'+(COOL[i]>Date.now()?'  EM PAUSA (limite) até '+new Date(COOL[i]).toLocaleTimeString('pt-BR'):'')));
+  S.slots.forEach((s,i)=>s.on&&s.model&&L.push('Perfil '+(i+1)+': '+s.model+' ('+s.prov+')'+(COOL[i]>Date.now()?'  EM PAUSA (limite) até '+new Date(COOL[i]).toLocaleTimeString('pt-BR'):'')+(caiu(i)?'  FORA DO AR'+(temReserva(s)?', usando a reserva '+RESERVA:''):'')));
   L.push('Última resposta veio de: '+(LAST||'-'),'');
   if(!D.length)L.push('Ainda sem medições. Jogue um pouco ou use "Testar velocidade agora".');
   tipos.forEach(t=>{const ok=D.filter(d=>d.tipo===t&&!d.erro),er=D.filter(d=>d.tipo===t&&d.erro),av=k=>ok.reduce((a,d)=>a+(d[k]||0),0)/(ok.length||1);
@@ -963,7 +987,7 @@ $('#cLoad').onclick=async()=>{try{const r=await fetch($('#cUrl').value.replace(/
   const ms=((await r.json()).data||[]).map(m=>({id:m.id.replace(/^models\//,''),free:m.id.endsWith(':free')||(m.pricing&&+m.pricing.prompt===0)}));
   const lst=$('#cProv').value==='openrouter'?ms.filter(m=>m.free):ms;
   $('#dlMod').innerHTML=lst.map(m=>`<option value="${esc(m.id)}">`).join('');alert(lst.length+' modelos carregados. Toque no campo Modelo para escolher.')}catch(x){alert('Não consegui listar: '+x.message)}};
-$('#cSave').onclick=()=>{lerSlot();T[0].on=true;Object.assign(S,{slots:T,hist:+$('#cHist').value||24,tok:+$('#cTok').value||800,temp:+$('#cTemp').value||0.9,img:$('#cImg').value||'768x1024',full:$('#cFull').checked,pkey:$('#cPKey').value.trim(),hkey:$('#cHKey').value.trim(),imod:$('#cIMod').value.trim()||'zimage'});
+$('#cSave').onclick=()=>{lerSlot();T[0].on=true;T.forEach((s,i)=>{if(!i||!s.model)return;const era=S.slots[i]||{};if(!s.key&&s.prov===T[0].prov&&s.url===T[0].url)s.key=T[0].key;if(s.key&&!(era.key&&era.model))s.on=true;if(!s.key)alert('O Perfil '+(i+1)+' está sem a chave da API e não vai funcionar.')});Object.assign(S,{slots:T,hist:+$('#cHist').value||24,tok:+$('#cTok').value||800,temp:+$('#cTemp').value||0.9,img:$('#cImg').value||'768x1024',full:$('#cFull').checked,pkey:$('#cPKey').value.trim(),hkey:$('#cHKey').value.trim(),imod:$('#cIMod').value.trim()||'zimage'});
   localStorage.cfg=JSON.stringify(S);$('#dCfg').close()};
 
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
